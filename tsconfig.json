@@ -39,6 +39,7 @@
   "exclude": [
     "node_modules",
     "analysis",
+    "scripts/gen-docs.ts",
     "playwright-report",
     "test-results"
   ]
