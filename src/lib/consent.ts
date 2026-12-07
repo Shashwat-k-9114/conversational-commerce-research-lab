@@ -5,6 +5,8 @@
  */
 import { STUDY_INFO } from "./study-info";
 
+export const CONSENT_VERSION = "consent-v1-draft";
+
 export const INFO_SECTIONS: { title: string; body: string[] }[] = [
   { title: "What is this study about?", body: [
     "We are studying how people use automated shopping assistants when choosing products online. We are not testing you; there are no right or wrong choices.",

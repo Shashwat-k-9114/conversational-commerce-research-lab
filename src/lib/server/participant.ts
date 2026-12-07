@@ -16,6 +16,7 @@ import { BASELINE_VERSION, FINAL_ITEMS, FINAL_VERSION, POST_TASK_VERSION, postTa
 import { EVENT_SCHEMA_VERSION, type ServerEventType } from "@/lib/events";
 import { acquireInflight, consumeLlmRequest, getExperiment, recordLlmUsage, releaseInflight, releaseReservation, reserveParticipantQuota, LLM_RESERVATION_PER_PARTICIPANT } from "./ops";
 import { humanCode, randomToken, sha256, tokenHash } from "./security";
+import { syncConfigVersion } from "./config";
 
 type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 
@@ -23,7 +24,8 @@ export const STAGES = ["ELIGIBILITY", "CONSENT", "BASELINE", "WAITLIST", "TASK_1
 export type Stage = (typeof STAGES)[number] | "INELIGIBLE" | "DECLINED" | "WITHDRAWN";
 export type Cohort = "MAIN" | "PILOT" | "INTERNAL_TEST" | "SYNTHETIC";
 
-export const CONSENT_VERSION = "consent-v1-draft";
+export { CONSENT_VERSION } from "@/lib/consent";
+import { CONSENT_VERSION } from "@/lib/consent";
 
 export class StudyError extends Error {
   constructor(public status: number, public code: string, message: string) { super(message); }
@@ -77,8 +79,9 @@ async function mainLoad(tx: Tx) {
 }
 
 export async function startParticipant(input: StartInput): Promise<{ token: string; participant: Participant }> {
-  const exp = await getExperiment();
-  let cohort: Cohort | null = input.cohortOverride ?? publicEnrolmentCohort(exp.lifecycleState, exp.enrolmentPaused);
+  let exp = await getExperiment();
+  if (!exp.activeConfigVersionId) { await syncConfigVersion(); exp = await getExperiment(); }
+  const cohort: Cohort | null = input.cohortOverride ?? publicEnrolmentCohort(exp.lifecycleState, exp.enrolmentPaused);
   if (!cohort) throw new StudyError(403, "ENROLMENT_CLOSED", "The study is not currently open to participants.");
   if (!exp.activeConfigVersionId) throw new StudyError(503, "NOT_CONFIGURED", "The study configuration has not been set up.");
   const e = input.eligibility;
