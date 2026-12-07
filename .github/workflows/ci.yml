@@ -1,0 +1,32 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: cclab, POSTGRES_PASSWORD: cclab_local, POSTGRES_DB: cclab_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://cclab:cclab_local@localhost:5432/cclab_test
+      ALLOCATION_SEED: ci-allocation-seed-0123456789abcdef0123456
+      SESSION_PEPPER: ci-session-pepper-0123456789abcdef01234567
+      LLM_MODE: FIXTURE
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: node scripts/migrate.mjs
+      - run: npm test
+      - run: pip install -r analysis/requirements.txt && cd analysis && python -m pytest -q
+      - run: npm run build
+      - name: Secret scan
+        run: |
+          ! git grep -nIE '(sk-[A-Za-z0-9]{20,}|postgres://[^:@/]+:[^@/]{12,}@|AKIA[0-9A-Z]{16}|-----BEGIN (RSA |EC )?PRIVATE KEY)' -- ':!*.md' ':!.env.example'

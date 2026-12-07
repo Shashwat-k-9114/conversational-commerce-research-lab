@@ -66,7 +66,7 @@ export function Consent({ onDone }: { onDone: () => void }) {
       </fieldset>
 
       {error && <p className="notice notice-danger mt-5" role="alert">{error}</p>}
-      <div className="sticky bottom-0 -mx-5 mt-8 grid gap-2 bg-paper/95 px-5 py-3 backdrop-blur-sm safe-bottom sm:grid-cols-[1fr_auto]">
+      <div className="sticky bottom-0 -mx-5 mt-8 grid gap-2 border-t border-line bg-paper px-5 py-3 safe-bottom sm:grid-cols-[1fr_auto]">
         <button className="btn btn-primary" disabled={!allChecked || busy !== null} onClick={() => decide("AGREED")}>{busy === "AGREED" ? "Saving…" : "I agree to take part"}</button>
         <button className="btn btn-quiet" disabled={busy !== null} onClick={() => decide("DECLINED")}>I do not want to take part</button>
       </div>

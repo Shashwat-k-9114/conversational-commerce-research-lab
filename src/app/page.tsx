@@ -61,7 +61,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
         </section>
       </main>
 
-      <div className="sticky bottom-0 -mx-5 border-t border-line bg-paper/95 px-5 py-3 backdrop-blur-sm safe-bottom md:hidden">
+      <div className="sticky bottom-0 -mx-5 border-t border-line border-t border-line bg-paper px-5 py-3 safe-bottom md:hidden">
         <StartBlock canStart={canStart} qs={qs} preview={Boolean(preview)} compact />
       </div>
     </div>

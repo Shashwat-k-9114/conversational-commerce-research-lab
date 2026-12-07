@@ -11,7 +11,7 @@ export default function WithdrawPage() {
   return (
     <div className="mx-auto min-h-dvh max-w-[620px] px-5">
       <VisitBeacon page="withdraw" />
-      <header className="safe-top py-5"><Link href="/" aria-label="Study home"><Wordmark /></Link></header>
+      <header className="safe-top py-5"><Link href="/"><Wordmark /></Link></header>
       <main id="main" className="py-6">
         <h1 className="text-2xl font-semibold">Withdraw your data</h1>
         <p className="mt-2 text-ink-2">Enter the private code you were given after giving consent. Your answers will be deleted. This works until the dataset is frozen for analysis.</p>

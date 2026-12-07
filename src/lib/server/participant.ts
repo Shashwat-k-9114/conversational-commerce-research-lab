@@ -411,10 +411,10 @@ export async function submitQuestionnaire(p: Participant, answers: Record<string
     if (to === "COMPLETE") {
       const [src] = await tx.select().from(schema.recruitmentSources).where(eq(schema.recruitmentSources.code, p.source));
       completionCode = src?.completionCode ?? null;
-      await advance(tx, p.id, from, to, { status: "COMPLETED", completedAt: new Date(), completionCode });
+      if (!(await advance(tx, p.id, from, to, { status: "COMPLETED", completedAt: new Date(), completionCode }))) throw new StudyError(409, "WRONG_STAGE", "Already submitted.");
       await serverEvent(tx, p, "study_completed", {});
-    } else {
-      await advance(tx, p.id, from, to);
+    } else if (!(await advance(tx, p.id, from, to))) {
+      throw new StudyError(409, "WRONG_STAGE", "Already submitted."); // rolls back the duplicate insert
     }
     await serverEvent(tx, p, "questionnaire_submitted", { block: q.block, items: rows.length }, { sessionId: sessionId ?? undefined, key: `${q.block}:${sessionId ?? "final"}` });
   });
@@ -455,6 +455,7 @@ export async function withdrawByCode(code: string) {
 export async function publicState(p: Participant) {
   const base = { stage: p.stage as Stage, status: p.status, cohort: p.cohort === "MAIN" ? undefined : p.cohort };
   if (p.stage === "COMPLETE") return { ...base, completionCode: p.completionCode };
+  if (p.stage === "FINAL") return { ...base, questionnaire: { block: "FINAL" as const, version: FINAL_VERSION, items: FINAL_ITEMS } };
   const period = periodOf(p.stage);
   if (!period) return base;
   const { session } = await ensureSession(p);

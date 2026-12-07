@@ -102,6 +102,8 @@ async function journey(i) {
     else ok(await c.req("/api/p/questionnaire", { answers }), "questionnaire");
     if (scenario === "resume_later" && period === 1) { await new Promise((r) => setTimeout(r, 300)); }
   }
+  const fin = ok(await c.req("/api/p/state"), "state-final");
+  if (!fin.data.questionnaire?.items?.length) rec.errors.push("final state has no questionnaire");
   ok(await c.req("/api/p/questionnaire", { answers: { pref01: pick([0, 1, 2]), useful01: pick([0, 1, 2]), mc01: pick([0, 1, 2, 3, 4]), fb01: rnd() < 0.3 ? "Email me at sim@example.com" : null } }), "final");
   const end = ok(await c.req("/api/p/state"), "state-end");
   rec.completed = end.data.stage === "COMPLETE";

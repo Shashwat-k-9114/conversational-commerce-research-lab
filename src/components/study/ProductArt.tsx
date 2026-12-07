@@ -8,7 +8,7 @@ const TONES: Record<string, [string, string]> = {
 export function ProductArt({ kind, tone, variant, className = "" }: { kind: "headphones" | "speaker"; tone: string; variant: number; className?: string }) {
   const [bg, fg] = TONES[tone] ?? TONES.slate!;
   return (
-    <svg viewBox="0 0 160 120" className={className} role="img" aria-hidden="true">
+    <svg viewBox="0 0 160 120" className={className} style={{ background: bg }} aria-hidden="true">
       <rect width="160" height="120" rx="12" fill={bg} />
       {kind === "headphones" ? (
         <g fill="none" stroke={fg} strokeLinecap="round">

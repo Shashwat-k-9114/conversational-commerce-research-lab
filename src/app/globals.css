@@ -12,7 +12,7 @@
   --color-sunken: #efece5;
   --color-ink: #1a1916;
   --color-ink-2: #45423c;
-  --color-ink-3: #6e6a62;
+  --color-ink-3: #635f57;
   --color-line: #e4dfd5;
   --color-line-strong: #cfc8ba;
 
@@ -67,6 +67,7 @@ p { text-wrap: pretty; }
   border-radius: 6px;
 }
 
+@layer components {
 /* ---------------------------------------------------------------- primitives */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
@@ -137,13 +138,17 @@ p { text-wrap: pretty; }
 .safe-bottom { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .safe-top { padding-top: env(safe-area-inset-top); }
 
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
 
+@layer components {
 /* Lab (researcher) density */
 .lab-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
 .lab-table th { text-align: left; font-weight: 600; color: var(--color-ink-3); padding: .5rem .75rem; border-bottom: 1px solid var(--color-line); white-space: nowrap; }
 .lab-table td { padding: .55rem .75rem; border-bottom: 1px solid var(--color-line); vertical-align: top; }
 .lab-table tr:last-child td { border-bottom: 0; }
 .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; background: var(--color-sunken); padding: .1rem .35rem; border-radius: 5px; }
+}

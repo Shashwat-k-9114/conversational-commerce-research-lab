@@ -87,7 +87,7 @@ export function Questionnaire({ state, stage, onDone }: { state: QState; stage: 
       </div>
 
       {error && <p className="notice notice-danger mt-6" role="alert">{error}</p>}
-      <div className="sticky bottom-0 -mx-5 mt-8 grid grid-cols-[auto_1fr] gap-2 bg-paper/95 px-5 py-3 backdrop-blur-sm safe-bottom">
+      <div className="sticky bottom-0 -mx-5 mt-8 grid grid-cols-[auto_1fr] gap-2 border-t border-line bg-paper px-5 py-3 safe-bottom">
         <button className="btn btn-secondary" disabled={page === 0 || busy} onClick={() => setPage((p) => p - 1)}>Back</button>
         <button className="btn btn-primary" disabled={busy} onClick={next}>{busy ? "Saving…" : last ? (final ? "Finish" : stage === "QUESTIONNAIRE_1" ? "Continue to task 2" : "Continue") : "Next"}</button>
       </div>

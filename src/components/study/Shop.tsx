@@ -102,24 +102,26 @@ export function Shop({ state, onDone, onWithdraw }: { state: ShopState; onDone: 
           <div className="mx-auto flex max-w-[860px] items-center gap-3 px-4 py-3 sm:px-6">
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-accent">Task {state.period} of 2 · Study Store (fictional)</p>
-              <button className="truncate text-left text-[15px] font-semibold underline-offset-4 hover:underline" onClick={() => setBriefOpen(true)}>
-                Choose {state.task.categoryPlural} · up to {inr(state.task.budgetInr)}
+              <button className="text-left text-[15px] font-semibold leading-snug underline-offset-4 hover:underline" onClick={() => setBriefOpen(true)}>
+                Choose {state.task.categoryPlural} · up to <span className="tabular whitespace-nowrap">{inr(state.task.budgetInr)}</span>
               </button>
             </div>
-            <button className="btn btn-quiet hidden text-sm sm:inline-flex" onClick={onWithdraw}>Withdraw</button>
-            <button className="btn btn-primary" onClick={() => setFinishOpen(true)}>Finish task</button>
+            <button className="btn btn-quiet hidden text-sm md:inline-flex" onClick={onWithdraw}>Withdraw</button>
+            <button className="btn btn-primary shrink-0" onClick={() => setFinishOpen(true)}>Finish task</button>
           </div>
-          <div className="mx-auto flex max-w-[860px] gap-2 overflow-x-auto px-4 pb-3 sm:px-6" role="group" aria-label="Search and filters">
-            <input type="search" className="field h-10 min-h-10 min-w-[160px] flex-1 py-1.5 text-[15px]" placeholder={`Search ${state.task.categoryPlural}`} aria-label="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
-            <select className="field h-10 min-h-10 w-auto py-1.5 text-[15px]" aria-label="Maximum price" value={maxPrice ?? ""} onChange={(e) => { const v = e.target.value ? Number(e.target.value) : null; setMaxPrice(v); track("filter_change", { filter: "maxPrice", value: String(v ?? "any") }); }}>
-              <option value="">Any price</option><option value="3000">Up to ₹3,000</option><option value="4500">Up to ₹4,500</option><option value="6000">Up to ₹6,000</option>
-            </select>
-            <select className="field h-10 min-h-10 w-auto py-1.5 text-[15px]" aria-label="Feature" value={feature} onChange={(e) => { setFeature(e.target.value); track("filter_change", { filter: "feature", value: e.target.value.slice(0, 40) || "any" }); }}>
-              <option value="">Any feature</option>{features.map((f) => <option key={f} value={f}>{f}</option>)}
-            </select>
-            <select className="field h-10 min-h-10 w-auto py-1.5 text-[15px]" aria-label="Sort" value={sort} onChange={(e) => { const v = e.target.value as typeof sort; setSort(v); track("sort_change", { sort: v }); }}>
-              <option value="recommended_order">Featured</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="battery_desc">Longest battery</option>
-            </select>
+          <div className="mx-auto max-w-[860px] space-y-2 px-4 pb-3 sm:flex sm:gap-2 sm:space-y-0 sm:px-6" role="group" aria-label="Search and filters">
+            <input type="search" className="field h-10 min-h-10 py-1.5 text-[15px] sm:min-w-[180px] sm:flex-1" placeholder={`Search ${state.task.categoryPlural}`} aria-label="Search products" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+              <select className="field h-10 min-h-10 w-auto shrink-0 py-1.5 pr-8 text-[15px]" aria-label="Maximum price" value={maxPrice ?? ""} onChange={(e) => { const v = e.target.value ? Number(e.target.value) : null; setMaxPrice(v); track("filter_change", { filter: "maxPrice", value: String(v ?? "any") }); }}>
+                <option value="">Any price</option><option value="3000">Up to ₹3,000</option><option value="4500">Up to ₹4,500</option><option value="6000">Up to ₹6,000</option>
+              </select>
+              <select className="field h-10 min-h-10 w-auto shrink-0 py-1.5 pr-8 text-[15px]" aria-label="Feature" value={feature} onChange={(e) => { setFeature(e.target.value); track("filter_change", { filter: "feature", value: e.target.value.slice(0, 40) || "any" }); }}>
+                <option value="">Any feature</option>{features.map((f) => <option key={f} value={f}>{f}</option>)}
+              </select>
+              <select className="field h-10 min-h-10 w-auto shrink-0 py-1.5 pr-8 text-[15px]" aria-label="Sort" value={sort} onChange={(e) => { const v = e.target.value as typeof sort; setSort(v); track("sort_change", { sort: v }); }}>
+                <option value="recommended_order">Featured</option><option value="price_asc">Price: low to high</option><option value="price_desc">Price: high to low</option><option value="battery_desc">Longest battery</option>
+              </select>
+            </div>
           </div>
         </header>
 
@@ -140,7 +142,7 @@ export function Shop({ state, onDone, onWithdraw }: { state: ShopState; onDone: 
               {visible.map((p) => (
                 <li key={p.id} className="card flex flex-col overflow-hidden">
                   <button className="text-left" onClick={() => openDetail(p, "list")} aria-label={`View details of ${p.name}`}>
-                    <ProductArt kind={kind} tone={p.art.tone} variant={p.art.variant} className="h-[112px] w-full" />
+                    <ProductArt kind={kind} tone={p.art.tone} variant={p.art.variant} className="block h-[120px] w-full" />
                   </button>
                   <div className="flex flex-1 flex-col p-3.5">
                     <div className="flex items-baseline justify-between gap-2">
@@ -180,7 +182,7 @@ export function Shop({ state, onDone, onWithdraw }: { state: ShopState; onDone: 
       )}
 
       {/* Mobile bottom action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 px-4 pt-3 backdrop-blur-sm safe-bottom lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper px-4 pt-3 safe-bottom lg:hidden">
         {compare.length > 0 && (
           <button className="btn btn-secondary mb-2 w-full" onClick={() => { setCompareOpen(true); track("compare_open", { productIds: compare }); }}>Compare {compare.length} product{compare.length > 1 ? "s" : ""}</button>
         )}
@@ -203,6 +205,7 @@ export function Shop({ state, onDone, onWithdraw }: { state: ShopState; onDone: 
             <p>When you are ready, press <strong>Finish task</strong> and either confirm a product or choose none. Prices are notional; nothing is bought.</p>
           </div>
           <button className="btn btn-primary btn-block mt-6" onClick={() => { setBriefOpen(false); store(`cclab_brief_seen_${state.period}`, true); }}>Start shopping</button>
+          <button className="btn btn-quiet mt-2 w-full text-sm md:hidden" onClick={() => { setBriefOpen(false); onWithdraw(); }}>Withdraw from the study</button>
         </Sheet>
       )}
 

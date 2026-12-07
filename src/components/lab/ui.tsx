@@ -11,9 +11,9 @@ export function PageTitle({ title, sub, right }: { title: string; sub?: string; 
 
 export function Panel({ title, children, note, className = "" }: { title?: string; children: ReactNode; note?: string; className?: string }) {
   return (
-    <section className={`card p-4 sm:p-5 ${className}`}>
+    <section className={`card min-w-0 p-4 sm:p-5 ${className}`}>
       {title && <h2 className="mb-3 text-[15px] font-semibold">{title}</h2>}
-      {children}
+      <div className="min-w-0 overflow-x-auto">{children}</div>
       {note && <p className="mt-3 text-xs text-ink-3">{note}</p>}
     </section>
   );

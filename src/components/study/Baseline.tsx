@@ -64,7 +64,7 @@ export function Baseline({ onDone }: { onDone: () => void }) {
         {Seven({ k: "techConfidence", label: "How confident do you feel using new technology?", low: "Not at all", high: "Very confident" })}
       </div>
       {error && <p className="notice notice-danger mt-5" role="alert">{error}</p>}
-      <div className="sticky bottom-0 -mx-5 mt-8 bg-paper/95 px-5 py-3 backdrop-blur-sm safe-bottom">
+      <div className="sticky bottom-0 -mx-5 mt-8 border-t border-line bg-paper px-5 py-3 safe-bottom">
         <button className="btn btn-primary btn-block" disabled={!ready || busy}>{busy ? "Saving…" : "Continue to the first task"}</button>
       </div>
     </form>
