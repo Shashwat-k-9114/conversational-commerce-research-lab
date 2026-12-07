@@ -141,9 +141,14 @@ export async function respondLlm(req: AssistantRequest, mode: LlmMode, fetchImpl
         signal: ctrl.signal,
       });
       if (res.status === 429) throw new LlmError("RATE_LIMITED", "Provider rate limit");
-      if (res.status === 401 || res.status === 403) throw new LlmError("AUTH", `Gateway refused credentials (${res.status})`);
-      if (res.status === 402) throw new LlmError("QUOTA", "Free credit exhausted");
-      if (!res.ok) throw new LlmError("UPSTREAM", `Gateway HTTP ${res.status}`);
+      if (!res.ok && res.status !== 429) {
+        // Gateway error bodies carry no prompt content; keep a short excerpt for diagnosis.
+        const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
+        console.error(`[llm] gateway ${res.status}: ${detail}`);
+        if (res.status === 401 || res.status === 403) throw new LlmError("AUTH", `Gateway refused credentials (${res.status}): ${detail}`);
+        if (res.status === 402) throw new LlmError("QUOTA", `Free credit exhausted: ${detail}`);
+        throw new LlmError("UPSTREAM", `Gateway HTTP ${res.status}: ${detail}`);
+      }
       const json = (await res.json()) as {
         model?: string;
         choices?: { message?: { content?: string } }[];
