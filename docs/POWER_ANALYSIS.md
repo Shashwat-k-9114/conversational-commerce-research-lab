@@ -19,6 +19,8 @@ Power at selected true effects:
 | 0.30 | .76 | .80 | .84 | .90 |
 | 0.40 | .94 | .96 | .98 | .99 |
 
+**Short-form attenuation.** The primary outcome is now the 3-item S-TIAS. Power is computed on the observed dz, but measurement error in a 3-item mean shrinks the observed effect relative to the latent one (synthetic check: latent dz 0.40 → observed ≈ 0.34, about a 15% reduction). Roughly, 100 pairs now detect a latent effect of about dz 0.33 with 80% power, versus about 0.28 with the 12-item scale. This is the accepted cost of a 5–7 minute study.
+
 **Interpretation.** With about 100 valid pairs, the study detects within-person differences of dz ≈ 0.28 or larger with 80% power. dz is the mean difference divided by the SD of the differences. For an SD of differences around 0.9 scale points on the 1–7 trust mean, that is roughly 0.25 points. Smaller true differences (dz ≈ 0.2) would be missed about half the time. A non-significant H1 is therefore **not** evidence of equivalence; the confidence interval is reported instead. Equivalence would need a preregistered SESOI and roughly 200+ pairs.
 
 ## Secondary binary outcomes (McNemar, n = 100, simulated power)

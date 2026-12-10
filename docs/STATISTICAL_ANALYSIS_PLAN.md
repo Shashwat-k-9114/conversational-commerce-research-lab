@@ -1,4 +1,4 @@
-# Statistical analysis plan (DRAFT v1, to be frozen in the preregistration)
+# Statistical analysis plan (DRAFT v2, short instrument; to be frozen in the preregistration)
 
 Implemented in `analysis/statistical_analysis.py`. Validated against hand-calculated references and known-effect simulations (`analysis/test_statistical_analysis.py`, 8 tests).
 
@@ -13,14 +13,14 @@ Within-subjects, two conditions: T (rule-based) and G (live LLM). Two parallel t
 - Pilot participants (target 12) are analysed separately, only for feasibility, and never pooled.
 
 ## 3. Analysis sets
-- **Primary set.** Completers without a recorded preregistered exclusion who have complete TIAS-12 in both sessions.
+- **Primary set.** Completers without a recorded preregistered exclusion who have a complete S-TIAS (3 items) in both sessions.
 - **Preregistered exclusions,** applied only by a recorded human decision in the dashboard:
   - Q1: failed the instructed-response item.
-  - Q2: under 4 minutes from consent to completion.
-- **Review-only flags** (never sufficient to exclude): Q3 no messages sent in a task; Q4 straight-lining across all 12 trust items; Q5 two or more assistant errors in one session. Sensitivity analysis S-B excludes Q5 participants.
+  - Q2: under 2.5 minutes (150 s) from consent to completion (the expected duration is 5–7 minutes).
+- **Review-only flags** (never sufficient to exclude): Q3 no messages sent in a task; Q4 the same answer to all six trust items across both tasks (a legitimate pattern too, so review only); Q5 two or more assistant errors in one session. Sensitivity analysis S-B excludes Q5 participants.
 
 ## 4. Confirmatory test (H1)
-- Paired t-test of `trust_tias12` (G − T). Report the mean difference with 95% CI, t, df, p, and Cohen's dz with a 95% CI from the noncentral t.
+- Paired t-test of `trust_stias3` (G − T). Report the mean difference with 95% CI, t, df, p, and Cohen's dz with a 95% CI from the noncentral t.
 - Sensitivity checks:
   - (a) Wilcoxon signed-rank with rank-biserial r.
   - (b) Linear mixed model `trust ~ condition + period + task + (1 | participant)`.
@@ -29,11 +29,10 @@ Within-subjects, two conditions: T (rule-based) and G (live LLM). Two parallel t
 
 ## 5. Secondary tests (one family, Holm)
 - H2: chose a recommended product. Exact McNemar; paired difference in proportions with Wald CI.
-- H3: purchase intention among participants with selections in both tasks. Paired t-test.
+- H3: purchase intention (single item) among participants with selections in both tasks. Paired t-test.
 - S1: made any selection. Exact McNemar.
 
 ## 6. Exploratory analyses (labelled, uncorrected)
-- S-TIAS and distrust subscales, and decision confidence (paired tests).
 - Preference counts: binomial test of G vs T among participants with a preference.
 - Manipulation-check distribution.
 - GEE logistic model `chose_recommended ~ trust_c × condition`, clustered by participant. This is an association, not causation.
@@ -43,7 +42,7 @@ Within-subjects, two conditions: T (rule-based) and G (live LLM). Two parallel t
 Construct scores need all items, which the UI enforces for required items. Purchase intention is structurally missing when nothing was selected; this is not imputed and is reported. There is no imputation anywhere.
 
 ## 8. Reliability
-Cronbach's α and McDonald's ω total (one-factor principal-axis model) for TIAS-12, per condition.
+Cronbach's α and McDonald's ω total (one-factor principal-axis model) for the 3 S-TIAS items, per condition.
 
 ## 9. Deviations
 Any change after preregistration is logged in the dashboard's protocol-deviation register and reported.

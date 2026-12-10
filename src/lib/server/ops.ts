@@ -30,7 +30,7 @@ export async function getExperiment(d: Exec = db()) {
 /* ------------------------------------------------------------------ LLM quota */
 
 /** Per-participant reservation: enough for the G-condition message cap plus retries. */
-export const LLM_RESERVATION_PER_PARTICIPANT = 14;
+export const LLM_RESERVATION_PER_PARTICIPANT = 7; // 6 participant messages + 1 retry margin
 
 const today = sql`(now() at time zone 'utc')::date`;
 

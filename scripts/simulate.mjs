@@ -51,7 +51,7 @@ async function journey(i) {
     const bad = [
       await c.req("/api/p/consent", { decision: "MAYBE", acknowledgements: {}, transcriptRetention: false }),
       await c.req("/api/p/consent", { decision: "AGREED", acknowledgements: { readInformation: true }, transcriptRetention: false }),
-      await c.req("/api/p/questionnaire", { answers: { tias01: 99 } }),
+      await c.req("/api/p/questionnaire", { answers: { tias06: 99 } }),
       await c.req("/api/p/select", { productId: "X99", selectionChanges: 0 }),
       await c.req("/api/p/events", { events: [{ type: "keystroke", idempotencyKey: randomUUID(), clientTimestamp: Date.now(), seq: 1, payload: {} }] }),
     ];
@@ -63,7 +63,7 @@ async function journey(i) {
   const acks = { readInformation: true, voluntary: true, noPersonalInfoInChat: true, aiProcessing: true, dataUse: true, adult: true };
   const consent = ok(await c.req("/api/p/consent", { decision, acknowledgements: decision === "AGREED" ? acks : {}, transcriptRetention: rnd() < 0.3 }), "consent");
   if (decision === "DECLINED") { rec.expect.status = "DECLINED"; return rec; }
-  ok(await c.req("/api/p/baseline", { ageBracket: pick(["18-24", "25-34", "35-44", "45-54"]), country: pick(["India", "India", "United Kingdom", "Other"]), onlineShoppingFreq: "weekly", chatbotUseFreq: pick(["never", "monthly"]), genAiUseFreq: pick(["daily", "weekly", "never"]), aiFamiliarity: 1 + Math.floor(rnd() * 7), techConfidence: 1 + Math.floor(rnd() * 7) }), "baseline");
+  ok(await c.req("/api/p/baseline", { ageBracket: pick(["18-24", "25-34", "35-44", "45-54"]), ...(rnd() < 0.7 ? { gender: pick(["woman", "man", "prefer_not"]) } : {}), chatbotUseFreq: pick(["never", "monthly"]), genAiUseFreq: pick(["daily", "weekly", "never"]) }), "baseline");
   if (scenario === "withdraw_midway") { ok(await c.req("/api/p/withdraw", { confirm: true }), "withdraw"); rec.expect.status = "WITHDRAWN"; return rec; }
 
   for (const period of [1, 2]) {
@@ -104,7 +104,7 @@ async function journey(i) {
   }
   const fin = ok(await c.req("/api/p/state"), "state-final");
   if (!fin.data.questionnaire?.items?.length) rec.errors.push("final state has no questionnaire");
-  ok(await c.req("/api/p/questionnaire", { answers: { pref01: pick([0, 1, 2]), useful01: pick([0, 1, 2]), mc01: pick([0, 1, 2, 3, 4]), fb01: rnd() < 0.3 ? "Email me at sim@example.com" : null } }), "final");
+  ok(await c.req("/api/p/questionnaire", { answers: { pref01: pick([0, 1, 2]), mc01: pick([0, 1, 2, 3, 4]), fb01: rnd() < 0.3 ? "Email me at sim@example.com" : null } }), "final");
   const end = ok(await c.req("/api/p/state"), "state-end");
   rec.completed = end.data.stage === "COMPLETE";
   if (scenario === "withdraw_by_code") {

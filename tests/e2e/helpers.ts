@@ -30,6 +30,7 @@ export async function shot(page: Page, name: string) {
 
 export async function answerScalePage(page: Page, value = 5) {
   const groups = page.locator("fieldset");
+  await expect(groups.first()).toBeVisible(); // wait for the (possibly new) page of questions to render
   const n = await groups.count();
   for (let i = 0; i < n; i++) {
     const g = groups.nth(i);
@@ -49,6 +50,9 @@ export async function completeQuestionnaire(page: Page) {
     const btn = page.getByRole("button", { name: /^(Next|Continue to task 2|Continue|Finish)$/ });
     const label = await btn.textContent();
     await btn.click();
-    if (label !== "Next") return;
+    if (label !== "Next") {
+      await expect(page.getByText("Please answer each question on this page.")).toHaveCount(0);
+      return;
+    }
   }
 }

@@ -5,9 +5,9 @@ The configuration bundle (`src/lib/server/config.ts`, `configBundle()`) is hashe
 - catalogue version and SHA-256 (20 fictional products, two parallel tasks with a notional budget of ₹6,000 each);
 - task briefs; the sequence plan;
 - assistant T (`rules-v1`, response-delay setting) and assistant G (model, prompt version, settings, prompt SHA-256 per task);
-- interaction limits (12 messages per task, 400 characters per message, at most 3 recommendations per reply, 10-turn context);
+- interaction limits (6 messages per task, 400 characters per message, at most 3 recommendations per reply, 10-turn context);
 - instrument versions and item IDs; scoring rules;
-- consent version (`consent-v1-draft`);
+- consent version (`consent-v3-draft`);
 - allocation method and seed fingerprint.
 
 **Lifecycle.** Until collection opens, any code change produces a new DRAFT version that both researchers must approve again. Once `LIVE_COLLECTION` starts, the version is locked: participants keep the version they started with, and changes must go through a recorded protocol deviation.

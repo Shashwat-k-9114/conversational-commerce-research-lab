@@ -114,12 +114,8 @@ Generated from `src/lib/server/dictionary.ts` (the export code refuses to emit u
 | `condition` | Assistant condition | category |  | T (rule-based) | G (live LLM) | never missing |  | randomisation | Independent variable |
 | `task_id` | Shopping task | category |  | T1_HEADPHONES | T2_SPEAKERS | never missing |  | randomisation | Counterbalanced task factor |
 | `period` | Order position of the session | integer |  | 1 | 2 | never missing |  | randomisation | Order/carry-over factor |
-| `trust_tias12` | PRIMARY: mean of 12 TIAS items, items 1–5 reverse-scored | number | 1–7 |  | empty |  | computed | Primary outcome |
-| `trust_positive7` | Mean TIAS items 6–12 | number | 1–7 |  | empty |  | computed | Secondary |
-| `distrust5_raw` | Mean TIAS items 1–5 (unreversed; higher = more distrust) | number | 1–7 |  | empty |  | computed | Secondary |
-| `trust_stias3` | Mean of items 6, 10, 11 (S-TIAS) | number | 1–7 |  | empty |  | computed | Secondary |
-| `purchase_intention3` | Mean pi01–pi03 | number | 1–7 |  | empty = no product selected (structural) |  | computed | Secondary |
-| `decision_confidence` | conf01 | number | 1–7 |  | empty |  | computed | Exploratory |
+| `trust_stias3` | PRIMARY: mean of the 3 S-TIAS items (TIAS 6, 10, 11) | number | 1–7 |  | empty |  | computed | Primary outcome |
+| `purchase_intention` | Single item pi01 | number | 1–7 |  | empty = no product selected (structural) |  | computed | Secondary |
 | `attention_pass` | attn01 == 2 (period 2 only) | boolean |  | true | false | empty |  | computed | Preregistered exclusion |
 
 ## behavioural_events.csv
@@ -255,11 +251,8 @@ Generated from `src/lib/server/dictionary.ts` (the export code refuses to emit u
 | `condition` | Assistant condition | category |  | T (rule-based) | G (live LLM) | never missing |  | randomisation | Independent variable |
 | `task_id` | Shopping task | category |  | T1_HEADPHONES | T2_SPEAKERS | never missing |  | randomisation | Counterbalanced task factor |
 | `excluded` | Excluded by a recorded preregistered decision | boolean |  | true | false | empty |  | server | Analysis set |
-| `trust_tias12` | Primary outcome | number | 1–7 |  | empty |  | computed | Primary |
-| `trust_stias3` | S-TIAS | number | 1–7 |  | empty |  | computed | Secondary |
-| `distrust5_raw` | Distrust cluster | number | 1–7 |  | empty |  | computed | Secondary |
-| `purchase_intention3` | PI (structurally missing without a selection) | number | 1–7 |  | empty |  | computed | Secondary |
-| `decision_confidence` | Exploratory | number | 1–7 |  | empty |  | computed | Exploratory |
+| `trust_stias3` | Primary outcome (S-TIAS mean) | number | 1–7 |  | empty |  | computed | Primary |
+| `purchase_intention` | PI single item (structurally missing without a selection) | number | 1–7 |  | empty |  | computed | Secondary |
 | `selected_any` | Made a selection (not 'none') | boolean |  | true | false | empty |  | server | Behavioural secondary |
 | `chose_recommended` | Selected a recommended product | boolean |  | true | false | empty |  | server | Behavioural secondary |
 | `price_inr` | Simulated spend | integer | INR (notional) |  | empty |  | server | Behavioural |
@@ -274,11 +267,8 @@ Generated from `src/lib/server/dictionary.ts` (the export code refuses to emit u
 | `participant_id` | Random pseudonymous participant UUID | uuid |  |  | never missing |  | server | Linking records; carries no identity |
 | `sequence` | Counterbalancing sequence | category |  | A | B | C | D | never missing | See RANDOMISATION_METHOD.md | randomisation | Design factor |
 | `excluded` | Excluded by recorded preregistered decision | boolean |  | true | false | empty |  | server | Analysis set |
-| `trust_tias12_T` | trust_tias12 in condition T | mixed |  |  | empty |  | computed | Paired analysis |
 | `trust_stias3_T` | trust_stias3 in condition T | mixed |  |  | empty |  | computed | Paired analysis |
-| `distrust5_raw_T` | distrust5_raw in condition T | mixed |  |  | empty |  | computed | Paired analysis |
-| `purchase_intention3_T` | purchase_intention3 in condition T | mixed |  |  | empty |  | computed | Paired analysis |
-| `decision_confidence_T` | decision_confidence in condition T | mixed |  |  | empty |  | computed | Paired analysis |
+| `purchase_intention_T` | purchase_intention in condition T | mixed |  |  | empty |  | computed | Paired analysis |
 | `selected_any_T` | selected_any in condition T | mixed |  |  | empty |  | computed | Paired analysis |
 | `chose_recommended_T` | chose_recommended in condition T | mixed |  |  | empty |  | computed | Paired analysis |
 | `price_inr_T` | price_inr in condition T | mixed |  |  | empty |  | computed | Paired analysis |
@@ -287,11 +277,8 @@ Generated from `src/lib/server/dictionary.ts` (the export code refuses to emit u
 | `decision_seconds_T` | decision_seconds in condition T | mixed |  |  | empty |  | computed | Paired analysis |
 | `period_T` | period in condition T | mixed |  |  | empty |  | computed | Paired analysis |
 | `task_id_T` | task_id in condition T | mixed |  |  | empty |  | computed | Paired analysis |
-| `trust_tias12_G` | trust_tias12 in condition G | mixed |  |  | empty |  | computed | Paired analysis |
 | `trust_stias3_G` | trust_stias3 in condition G | mixed |  |  | empty |  | computed | Paired analysis |
-| `distrust5_raw_G` | distrust5_raw in condition G | mixed |  |  | empty |  | computed | Paired analysis |
-| `purchase_intention3_G` | purchase_intention3 in condition G | mixed |  |  | empty |  | computed | Paired analysis |
-| `decision_confidence_G` | decision_confidence in condition G | mixed |  |  | empty |  | computed | Paired analysis |
+| `purchase_intention_G` | purchase_intention in condition G | mixed |  |  | empty |  | computed | Paired analysis |
 | `selected_any_G` | selected_any in condition G | mixed |  |  | empty |  | computed | Paired analysis |
 | `chose_recommended_G` | chose_recommended in condition G | mixed |  |  | empty |  | computed | Paired analysis |
 | `price_inr_G` | price_inr in condition G | mixed |  |  | empty |  | computed | Paired analysis |
@@ -302,12 +289,8 @@ Generated from `src/lib/server/dictionary.ts` (the export code refuses to emit u
 | `task_id_G` | task_id in condition G | mixed |  |  | empty |  | computed | Paired analysis |
 | `pref01` | Preferred assistant: 1 first, 2 second, 0 none | integer |  |  | empty |  | participant | Preference |
 | `preferred_condition` | pref01 recoded to condition | string |  | T | G | none | empty |  | server | Preference |
-| `useful_condition` | useful01 recoded to condition | string |  | T | G | same | empty |  | server | Comparative usefulness |
 | `manipulation_check` | mc01 recoded: which seemed generative | string |  | T | G | both | neither | not_sure | empty |  | server | Manipulation check |
 | `age_bracket` | Age bracket | string |  |  | empty |  | participant | Sample description |
 | `gender` | Gender (optional) | string |  |  | empty |  | participant | Sample description |
-| `country` | Country | string |  |  | empty |  | participant | Sample description |
 | `genai_use_freq` | Generative AI use frequency | string |  |  | empty |  | participant | Moderator (exploratory) |
 | `chatbot_use_freq` | Chatbot use frequency | string |  |  | empty |  | participant | Moderator (exploratory) |
-| `ai_familiarity` | AI familiarity 1–7 | integer |  |  | empty |  | participant | Moderator (exploratory) |
-| `tech_confidence` | Technology confidence 1–7 | integer |  |  | empty |  | participant | Moderator (exploratory) |

@@ -16,7 +16,7 @@ export default async function Quality() {
     (select count(*) from participants p where cohort='MAIN' and status='COMPLETED' and (select count(*) from experimental_sessions s where s.participant_id=p.id) <> 2)::int as sessions_mismatch,
     (select count(*) from participants p where cohort='MAIN' and status='COMPLETED' and not exists (select 1 from sequence_assignments a where a.participant_id=p.id))::int as unassigned_completers,
     (select count(*) from participants p where cohort='MAIN' and consented_at is not null and not exists (select 1 from consents c where c.participant_id=p.id and c.decision='AGREED'))::int as consent_missing,
-    (select count(*) from participants p where cohort='MAIN' and status='COMPLETED' and (select count(*) from questionnaire_responses q where q.participant_id=p.id and q.item_id like 'tias%') <> 24)::int as trust_items_incomplete,
+    (select count(*) from participants p where cohort='MAIN' and status='COMPLETED' and (select count(*) from questionnaire_responses q where q.participant_id=p.id and q.item_id like 'tias%') <> 6)::int as trust_items_incomplete,
     (select count(*) from experimental_sessions s join participants p on p.id=s.participant_id where p.cohort='MAIN' and p.status='COMPLETED' and not exists (select 1 from selections x where x.session_id=s.id))::int as missing_selection,
     (select count(*) from participants where cohort='MAIN' and status='ACTIVE' and last_active_at < now() - interval '2 hours')::int as stale_active`);
   const i = integrity ?? {};
@@ -29,7 +29,7 @@ export default async function Quality() {
         <Stat label="Completed without 2 sessions" value={i.sessions_mismatch ?? 0} />
         <Stat label="Completed without assignment" value={i.unassigned_completers ?? 0} />
         <Stat label="Consent integrity issues" value={i.consent_missing ?? 0} />
-        <Stat label="Trust items incomplete" value={i.trust_items_incomplete ?? 0} hint="Expected 24 per completer" />
+        <Stat label="Trust items incomplete" value={i.trust_items_incomplete ?? 0} hint="Expected 6 per completer" />
         <Stat label="Sessions without a decision" value={i.missing_selection ?? 0} />
         <Stat label="Inactive > 2 h (abandoned?)" value={i.stale_active ?? 0} />
       </StatGrid>

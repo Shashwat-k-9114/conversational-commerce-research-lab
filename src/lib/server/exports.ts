@@ -107,8 +107,8 @@ export async function buildExport(r: Researcher, kind: "OPERATIONAL" | "FULL", c
       const x = selBy.get(String(s.id));
       return {
         participant_id: s.participant_id, session_id: s.id, sequence: s.sequence, period: s.period, condition: s.condition, task_id: s.task_id,
-        excluded: excluded.has(String(s.participant_id)), trust_tias12: sc.trust_tias12, trust_stias3: sc.trust_stias3, distrust5_raw: sc.distrust5_raw,
-        purchase_intention3: sc.purchase_intention3, decision_confidence: sc.decision_confidence, selected_any: x ? !x.no_selection : null,
+        excluded: excluded.has(String(s.participant_id)), trust_stias3: sc.trust_stias3,
+        purchase_intention: sc.purchase_intention, selected_any: x ? !x.no_selection : null,
         chose_recommended: x ? Boolean(x.was_recommended) : null, price_inr: x?.price_inr ?? null, task_fit: x?.task_fit ?? null,
         messages: s.participant_message_count, decision_seconds: s.decision_seconds,
       };
@@ -122,7 +122,7 @@ export async function buildExport(r: Researcher, kind: "OPERATIONAL" | "FULL", c
       const out: Row = { participant_id: pid, sequence: rows[0]?.sequence, excluded: excluded.has(pid) };
       for (const c of ["T", "G"]) {
         const r = rows.find((x) => x.condition === c);
-        for (const m of ["trust_tias12", "trust_stias3", "distrust5_raw", "purchase_intention3", "decision_confidence", "selected_any", "chose_recommended", "price_inr", "task_fit", "messages", "decision_seconds", "period", "task_id"]) out[`${m}_${c}`] = r ? (r as Row)[m] : null;
+        for (const m of ["trust_stias3", "purchase_intention", "selected_any", "chose_recommended", "price_inr", "task_fit", "messages", "decision_seconds", "period", "task_id"]) out[`${m}_${c}`] = r ? (r as Row)[m] : null;
       }
       const f = (id: string) => finals.find((x) => String(x.participant_id) === pid && x.item_id === id)?.value as number | undefined;
       const firstCond = rows.find((x) => Number(x.period) === 1)?.condition as string | undefined;
@@ -131,11 +131,10 @@ export async function buildExport(r: Researcher, kind: "OPERATIONAL" | "FULL", c
       const mc = f("mc01");
       out.pref01 = f("pref01") ?? null;
       out.preferred_condition = toCond(f("pref01"), "none");
-      out.useful_condition = toCond(f("useful01"), "same");
       out.manipulation_check = mc === 1 ? firstCond : mc === 2 ? secondCond : mc === 3 ? "both" : mc === 4 ? "neither" : mc === 0 ? "not_sure" : null;
       const b = baseBy.get(pid) ?? {};
-      out.age_bracket = b.ageBracket ?? null; out.gender = b.gender ?? null; out.country = b.country ?? null;
-      out.genai_use_freq = b.genAiUseFreq ?? null; out.chatbot_use_freq = b.chatbotUseFreq ?? null; out.ai_familiarity = b.aiFamiliarity ?? null; out.tech_confidence = b.techConfidence ?? null;
+      out.age_bracket = b.ageBracket ?? null; out.gender = b.gender ?? null;
+      out.genai_use_freq = b.genAiUseFreq ?? null; out.chatbot_use_freq = b.chatbotUseFreq ?? null;
       return out;
     });
     files["analysis_ready_wide.csv"] = checkColumns("analysis_ready_wide.csv", wide, cols("analysis_ready_wide.csv"));

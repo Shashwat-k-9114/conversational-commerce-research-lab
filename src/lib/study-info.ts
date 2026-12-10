@@ -7,5 +7,5 @@ export const STUDY_INFO = {
   contactEmail: "kashyapshashwat77@gmail.com",
   institution: "Independent academic research (institutional affiliation to be confirmed in the approved protocol)",
   ethicsLine: "This study has not yet received an ethics decision. It will open to participants only after an ethics review decision is recorded.",
-  durationMinutes: "10–12",
+  durationMinutes: "5–7",
 } as const;

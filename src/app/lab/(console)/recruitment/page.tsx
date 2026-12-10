@@ -1,11 +1,11 @@
-import { recruitmentBySource, dailyTrend, attritionByStage, distribution, geography } from "@/lib/server/lab";
+import { recruitmentBySource, dailyTrend, attritionByStage, distribution, ageGroups } from "@/lib/server/lab";
 import { PageTitle, Panel, BarList, Columns, pct } from "@/components/lab/ui";
 import { headers } from "next/headers";
 
 export const metadata = { title: "Recruitment" };
 
 export default async function Recruitment() {
-  const [sources, trend, attrition, device, os, geo] = await Promise.all([recruitmentBySource(), dailyTrend(30), attritionByStage(), distribution("device_category"), distribution("os_family"), geography()]);
+  const [sources, trend, attrition, device, os, geo] = await Promise.all([recruitmentBySource(), dailyTrend(30), attritionByStage(), distribution("device_category"), distribution("os_family"), ageGroups()]);
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   return (
@@ -20,7 +20,7 @@ export default async function Recruitment() {
           <BarList rows={attrition.map((a) => ({ label: a.stage, value: Number(a.n) }))} />
         </Panel>
         <Panel title="Devices"><BarList rows={[...device.map((d) => ({ label: d.k, value: Number(d.n) })), ...os.map((d) => ({ label: `OS: ${d.k}`, value: Number(d.n) }))]} /></Panel>
-        <Panel title="Self-reported geography" note={`Groups smaller than 5 are suppressed to reduce re-identification risk (${geo.suppressed} suppressed).`}>
+        <Panel title="Self-reported age groups" note={`Groups smaller than 5 are suppressed to reduce re-identification risk (${geo.suppressed} suppressed).`}>
           <BarList rows={geo.rows.map((g) => ({ label: g.k, value: Number(g.n) }))} />
         </Panel>
         <Panel title="Source-specific links" note="Links only enrol participants while the study is in PILOT or LIVE_COLLECTION. Unknown source codes are recorded as 'direct'.">

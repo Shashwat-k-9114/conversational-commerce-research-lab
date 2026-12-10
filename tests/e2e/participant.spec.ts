@@ -28,12 +28,8 @@ async function consent(page: Page) {
 async function baseline(page: Page) {
   await expect(page.getByRole("heading", { name: "A little background" })).toBeVisible();
   await page.getByLabel("Age range").selectOption("25-34");
-  await page.getByLabel("Country you live in").selectOption("India");
-  await page.getByLabel("How often do you shop online?").selectOption("weekly");
   await page.getByLabel(/chatbots on shopping/).selectOption("monthly");
   await page.getByLabel(/AI tools such as/).selectOption("daily");
-  await page.getByRole("radiogroup").nth(0).getByLabel(/^5/).check({ force: true });
-  await page.getByRole("radiogroup").nth(1).getByLabel(/^6/).check({ force: true });
   await page.getByRole("button", { name: "Continue to the first task" }).click();
 }
 
@@ -104,7 +100,7 @@ test.describe("participant journey", () => {
     await expect(page.getByText(/Task 1 of 2/).first()).toBeVisible();
     if (proj() === "mobile") await page.getByRole("button", { name: "Ask the shopping assistant" }).click();
     await expect(page.getByText("which is best for battery?", { exact: true })).toBeVisible();
-    await expect(page.getByText(/11 messages left/)).toBeVisible();
+    await expect(page.getByText(/5 messages left/)).toBeVisible();
   });
 
   test("network interruption: message fails visibly and can be resent", async ({ page, context }) => {

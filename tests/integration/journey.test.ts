@@ -1,3 +1,4 @@
+import { INTERACTION_LIMITS } from "@/lib/assistants/types";
 import { beforeEach, describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
@@ -40,7 +41,7 @@ describe("participant journey (service layer, isolated DB)", () => {
     expect(new Set(sessions.map((s) => s.condition))).toEqual(new Set(["T", "G"]));
     expect(new Set(sessions.map((s) => s.taskId))).toEqual(new Set(["T1_HEADPHONES", "T2_SPEAKERS"]));
     const [{ n }] = (await db().execute<{ n: number }>(sql`select count(*)::int as n from questionnaire_responses where participant_id = ${id} and item_id like 'tias%'`)) as unknown as [{ n: number }];
-    expect(Number(n)).toBe(24);
+    expect(Number(n)).toBe(6);
     // Transcript retention was declined: no conversation text stored.
     const texts = await db().execute(sql`select m.content_redacted from conversation_messages m join experimental_sessions s on s.id = m.session_id where s.participant_id = ${id} and m.content_redacted is not null`);
     expect(texts.length).toBe(0);
@@ -89,10 +90,10 @@ describe("participant journey (service layer, isolated DB)", () => {
     let p = await newParticipant();
     await P.recordConsent(p, { decision: "AGREED", acknowledgements: ACKS, transcriptRetention: true });
     p = await load(p.id); await P.submitBaseline(p, baseline); p = await load(p.id);
-    for (let i = 0; i < 12; i++) await P.chat(p, { message: `question ${i} about battery`, idempotencyKey: crypto.randomUUID(), clientHistory: [] });
+    for (let i = 0; i < INTERACTION_LIMITS.maxParticipantMessages; i++) await P.chat(p, { message: `question ${i} about battery`, idempotencyKey: crypto.randomUUID(), clientHistory: [] });
     await expect(P.chat(p, { message: "one more", idempotencyKey: crypto.randomUUID(), clientHistory: [] })).rejects.toMatchObject({ code: "MESSAGE_LIMIT" });
     const kept = await db().execute(sql`select count(*)::int as n from conversation_messages m join experimental_sessions s on s.id = m.session_id where s.participant_id = ${p.id} and m.content_redacted is not null`);
-    expect(Number((kept[0] as { n: number }).n)).toBe(24); // retention opted in: 12 participant + 12 assistant
+    expect(Number((kept[0] as { n: number }).n)).toBe(2 * INTERACTION_LIMITS.maxParticipantMessages); // retention opted in: participant + assistant turns
   });
 
   it("the same chat idempotency key never triggers a second assistant call", async () => {
@@ -156,8 +157,8 @@ describe("participant journey (service layer, isolated DB)", () => {
   });
 
   it("holds participants on a waiting screen when daily LLM capacity is reserved", async () => {
-    await db().execute(sql`insert into llm_quota_days (day, request_limit, requests_reserved) values ((now() at time zone 'utc')::date, 20, 10)`);
-    expect(await reserveParticipantQuota()).toBe(false);
+    await db().execute(sql`insert into llm_quota_days (day, request_limit, requests_reserved) values ((now() at time zone 'utc')::date, 20, 14)`);
+    expect(await reserveParticipantQuota()).toBe(false); // 14 reserved + 7 > 20
     let p = await newParticipant("INTERNAL_TEST");
     process.env.LLM_MODE = "LIVE";
     try {

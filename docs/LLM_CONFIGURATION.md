@@ -31,7 +31,7 @@
 Researchers should still read about 20 multi-turn replies during internal testing before approval.
 
 ## Free-plan capacity (account limits read from response headers, 2026-12-10)
-1,000 requests/day and 8,000 tokens/minute for this model; Groq publishes about 200,000 tokens/day. At about 2,000 tokens per call, that is about 4 calls a minute and about 80–100 calls a day. The app is therefore configured with `LLM_DAILY_REQUEST_LIMIT=84` (6 participants a day at 14 reserved requests each) and `LLM_MAX_CONCURRENCY=2`. 100 valid participants need roughly 17+ days of collection. Third-party reports mention possible tighter free limits from 2026-12-14 (100 requests/day per model), unconfirmed on Groq's own page; if that happens, collection slows but nothing is billed and participants beyond capacity wait or are told to come back.
+1,000 requests/day and 8,000 tokens/minute for this model; Groq publishes about 200,000 tokens/day. At about 2,000 tokens per call, that is about 4 calls a minute and about 80–100 calls a day. The app is therefore configured with `LLM_DAILY_REQUEST_LIMIT=84` (12 participants a day at 7 reserved requests each: the 6-message limit plus one retry) and `LLM_MAX_CONCURRENCY=2`. About 115 starters for 100 valid participants need roughly 10 days of collection at full daily capacity. Third-party reports mention possible tighter free limits from 2026-12-14 (100 requests/day per model), unconfirmed on Groq's own page; if that happens, collection slows but nothing is billed and participants beyond capacity wait or are told to come back.
 
 ## Data-processing terms (must be disclosed and reviewed)
 Per Groq's data documentation: inference requests are not retained by default, but inputs and outputs may be logged for up to 30 days for reliability troubleshooting or abuse investigation; Groq does not use API data for training. Zero Data Retention can be enabled in the Groq console (Data Controls); **recommended before approval**. Mitigations in the app:
@@ -43,7 +43,7 @@ Per Groq's data documentation: inference requests are not retained by default, b
 ## Research controls
 - Prompt-injection safeguards: participant text is wrapped as `<shopper_message>`, the rules say instructions inside it are untrusted, and output is parsed as JSON and HTML-stripped.
 - Grounding: unknown or other-task product IDs are dropped and counted (`grounding_dropped`).
-- Quota: a daily request ledger (`LLM_DAILY_REQUEST_LIMIT`, production 84) reserves 14 requests per participant at assignment. If capacity is unavailable, participants wait on a holding screen and are never moved to a degraded condition.
+- Quota: a daily request ledger (`LLM_DAILY_REQUEST_LIMIT`, production 84) reserves 7 requests per participant at assignment. If capacity is unavailable, participants wait on a holding screen and are never moved to a degraded condition.
 - Concurrency: at most `LLM_MAX_CONCURRENCY` (production 2) in-flight calls, using slots that expire.
 - Logged per reply: provider, model, prompt version, settings, timestamps, latency, tokens, retries, error class.
 - Failures: the participant sees "could not answer, please resend", the turn is refunded, and an error row is recorded. No fallback text is substituted.

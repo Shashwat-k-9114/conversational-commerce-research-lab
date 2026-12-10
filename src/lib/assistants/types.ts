@@ -33,7 +33,7 @@ export interface AssistantRequest {
 
 /** Shared interaction limits, identical across conditions. */
 export const INTERACTION_LIMITS = {
-  maxParticipantMessages: 12,
+  maxParticipantMessages: 6,
   maxMessageChars: 400,
   maxRecommendations: 3,
   historyTurnsForContext: 10,

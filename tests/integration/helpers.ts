@@ -27,7 +27,7 @@ export async function researchers(): Promise<[Researcher, Researcher]> {
 
 export const device = { deviceCategory: "mobile", osFamily: "Android", browserFamily: "Chrome", viewportCategory: "xs(<400)", browserLanguage: "en-IN", utcOffsetBucket: "UTC+6" };
 export const eligible = { isAdult: true, understandsEnglish: true, shoppedOnlineLast12m: true, previouslyParticipated: false };
-export const baseline = { ageBracket: "25-34", country: "India", region: "North", onlineShoppingFreq: "weekly", chatbotUseFreq: "monthly", genAiUseFreq: "daily", aiFamiliarity: 5, techConfidence: 6 } as const;
+export const baseline = { ageBracket: "25-34", gender: "woman", chatbotUseFreq: "monthly", genAiUseFreq: "daily" } as const;
 export const ACKS = { readInformation: true, voluntary: true, noPersonalInfoInChat: true, aiProcessing: true, dataUse: true, adult: true };
 
 export async function load(id: string) {
@@ -64,7 +64,7 @@ export async function completeJourney(cohort: P.Cohort = "SYNTHETIC", opts: { ch
   }
   p = await load(p.id);
   expect(p.stage).toBe("FINAL");
-  await P.submitQuestionnaire(p, { pref01: 1, useful01: 2, mc01: 1, fb01: "My name is Asha Rao, email asha@x.com" });
+  await P.submitQuestionnaire(p, { pref01: 1, mc01: 1, fb01: "My name is Asha Rao, email asha@x.com" });
   return p.id;
 }
 

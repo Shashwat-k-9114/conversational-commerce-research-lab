@@ -8,41 +8,45 @@ import { DICTIONARY } from "@/lib/server/dictionary";
 
 describe("questionnaire scoring", () => {
   it("reverse-scores items 1–5 on a 1–7 scale", () => { expect(reverseScore(1, { min: 1, max: 7, anchors: {} })).toBe(7); expect(reverseScore(4, { min: 1, max: 7, anchors: {} })).toBe(4); });
-  it("computes TIAS-12 against a hand-calculated reference", () => {
-    const v: Record<string, number> = { tias01: 2, tias02: 1, tias03: 3, tias04: 2, tias05: 1, tias06: 6, tias07: 5, tias08: 5, tias09: 6, tias10: 6, tias11: 6, tias12: 3, pi01: 5, pi02: 6, pi03: 4, conf01: 6 };
-    const s = scorePostTask(v);
-    // reversed: 6,7,5,6,7 = 31; positive: 6+5+5+6+6+6+3 = 37; (31+37)/12 = 5.6667
-    expect(s.trust_tias12).toBeCloseTo(68 / 12, 10);
+  it("computes S-TIAS-3 and single-item purchase intention against a hand-calculated reference", () => {
+    const s = scorePostTask({ tias06: 6, tias10: 5, tias11: 7, pi01: 4 });
     expect(s.trust_stias3).toBeCloseTo(6, 10);
-    expect(s.distrust5_raw).toBeCloseTo(9 / 5, 10);
-    expect(s.purchase_intention3).toBeCloseTo(5, 10);
+    expect(s.purchase_intention).toBe(4);
     expect(s.attention_pass).toBeNull();
+    expect(scorePostTask({ tias06: 6, tias10: 5, tias11: 7, attn01: 2 }).attention_pass).toBe(true);
+    expect(scorePostTask({ tias06: 6, tias10: 5, tias11: 7, attn01: 3 }).attention_pass).toBe(false);
   });
   it("returns null (no imputation) when an item is missing", () => {
-    expect(scorePostTask({ tias01: 3 }).trust_tias12).toBeNull();
+    expect(scorePostTask({ tias06: 3, tias10: 4 }).trust_stias3).toBeNull();
+    expect(scorePostTask({ tias06: 3, tias10: 4, tias11: 4 }).purchase_intention).toBeNull();
   });
   it("places the attention check only in period 2 and PI only after a selection", () => {
     expect(postTaskItems(1, true).some((i) => i.id === "attn01")).toBe(false);
     expect(postTaskItems(2, true).some((i) => i.id === "attn01")).toBe(true);
     expect(postTaskItems(1, false).some((i) => i.id.startsWith("pi"))).toBe(false);
-    expect(postTaskItems(2, true).length).toBe(12 + 1 + 3 + 1);
+    expect(postTaskItems(1, false).length).toBe(3);
+    expect(postTaskItems(2, true).length).toBe(3 + 1 + 1);
+    expect(postTaskItems(2, true).map((i) => i.id)).toEqual(["tias06", "tias10", "attn01", "tias11", "pi01"]);
   });
   it("validates ranges, required items and unexpected keys", () => {
     const items = postTaskItems(1, false);
     const good = Object.fromEntries(items.map((i) => [i.id, 4]));
     expect(validateAnswers(items, good).ok).toBe(true);
-    expect(validateAnswers(items, { ...good, tias01: 8 }).ok).toBe(false);
+    expect(validateAnswers(items, { ...good, tias06: 8 }).ok).toBe(false);
     expect(validateAnswers(items, { ...good, extra: 1 }).ok).toBe(false);
-    const { tias05: _omit, ...missing } = good;
+    const { tias10: _omit, ...missing } = good;
     expect(validateAnswers(items, missing).ok).toBe(false);
-    expect(validateAnswers(FINAL_ITEMS, { pref01: 1, useful01: 0, mc01: 2 }).ok).toBe(true);
-    expect(validateAnswers(FINAL_ITEMS, { pref01: 9, useful01: 0, mc01: 2 }).ok).toBe(false);
+    expect(validateAnswers(FINAL_ITEMS, { pref01: 1, mc01: 2 }).ok).toBe(true);
+    expect(validateAnswers(FINAL_ITEMS, { pref01: 1, useful01: 0, mc01: 2 }).ok).toBe(false);
+    expect(validateAnswers(FINAL_ITEMS, { pref01: 9, mc01: 2 }).ok).toBe(false);
   });
   it("baseline schema rejects unknown fields and accepts optional demographics", () => {
-    const base = { ageBracket: "25-34", country: "India", onlineShoppingFreq: "weekly", chatbotUseFreq: "monthly", genAiUseFreq: "daily", aiFamiliarity: 5, techConfidence: 6 };
+    const base = { ageBracket: "25-34", chatbotUseFreq: "monthly", genAiUseFreq: "daily" };
     expect(baselineSchema.safeParse(base).success).toBe(true);
+    expect(baselineSchema.safeParse({ ...base, gender: "woman" }).success).toBe(true);
     expect(baselineSchema.safeParse({ ...base, name: "x" }).success).toBe(false);
-    expect(baselineSchema.safeParse({ ...base, aiFamiliarity: 9 }).success).toBe(false);
+    expect(baselineSchema.safeParse({ ...base, country: "India" }).success).toBe(false);
+    expect(baselineSchema.safeParse({ ageBracket: "25-34", genAiUseFreq: "daily" }).success).toBe(false);
   });
 });
 

@@ -24,8 +24,8 @@ import pandas as pd
 from scipy import stats
 
 ALPHA = 0.05
-TIAS_ITEMS = [f"tias{i:02d}" for i in range(1, 13)]
-TIAS_REVERSED = TIAS_ITEMS[:5]
+# S-TIAS: the 3-item short form of the Trust in Automation Scale (TIAS items 6, 10, 11; all positively worded).
+STIAS_ITEMS = ["tias06", "tias10", "tias11"]
 
 
 # ----------------------------------------------------------------------------- reliability
@@ -175,7 +175,7 @@ def analyse(data: dict[str, pd.DataFrame]) -> dict:
     flow["analysed_participants"] = int(a.participant_id.nunique())
     res["participant_flow"] = flow
 
-    wide = a.pivot_table(index="participant_id", columns="condition", values=["trust_tias12", "trust_stias3", "distrust5_raw", "purchase_intention3", "decision_confidence"], aggfunc="first")
+    wide = a.pivot_table(index="participant_id", columns="condition", values=["trust_stias3", "purchase_intention"], aggfunc="first")
     def pair(var: str) -> tuple[np.ndarray, np.ndarray]:
         if (var, "T") not in wide or (var, "G") not in wide:
             return np.array([]), np.array([])
@@ -183,21 +183,21 @@ def analyse(data: dict[str, pd.DataFrame]) -> dict:
         return sub[(var, "T")].to_numpy(float), sub[(var, "G")].to_numpy(float)
 
     # Descriptives
-    desc = a.groupby("condition")[["trust_tias12", "trust_stias3", "distrust5_raw", "purchase_intention3", "decision_confidence", "price_inr", "messages", "decision_seconds"]].agg(["count", "mean", "std"])
+    desc = a.groupby("condition")[["trust_stias3", "purchase_intention", "price_inr", "messages", "decision_seconds"]].agg(["count", "mean", "std"])
     res["descriptives"] = {f"{c[0]}|{c[1]}|{cond}": (None if pd.isna(v) else float(v)) for cond, row in desc.iterrows() for c, v in row.items()}
 
     # CONFIRMATORY H1
-    t_, g_ = pair("trust_tias12")
-    res["H1_confirmatory_trust"] = paired_summary(t_, g_, "TIAS-12 trust: G (LLM) − T (rule-based)")
+    t_, g_ = pair("trust_stias3")
+    res["H1_confirmatory_trust"] = paired_summary(t_, g_, "S-TIAS trust: G (LLM) − T (rule-based)")
 
     # Mixed model with period and task (sensitivity for H1)
     try:
         import statsmodels.formula.api as smf
-        mm = a.dropna(subset=["trust_tias12"]).copy()
+        mm = a.dropna(subset=["trust_stias3"]).copy()
         mm["G"] = (mm.condition == "G").astype(int)
         mm["period2"] = (mm.period == 2).astype(int)
         mm["speakers"] = (mm.task_id == "T2_SPEAKERS").astype(int)
-        fit = smf.mixedlm("trust_tias12 ~ G + period2 + speakers", mm, groups=mm["participant_id"]).fit(reml=True)
+        fit = smf.mixedlm("trust_stias3 ~ G + period2 + speakers", mm, groups=mm["participant_id"]).fit(reml=True)
         res["H1_sensitivity_mixed_model"] = {k: {"coef": float(fit.params[k]), "se": float(fit.bse[k]), "p": float(fit.pvalues[k]),
             "ci95_low": float(fit.conf_int().loc[k, 0]), "ci95_high": float(fit.conf_int().loc[k, 1])} for k in ["G", "period2", "speakers"]}
         res["H1_sensitivity_mixed_model"]["n_obs"] = int(fit.nobs)
@@ -206,7 +206,7 @@ def analyse(data: dict[str, pd.DataFrame]) -> dict:
 
     # Carry-over (Grizzle): participant totals compared between T-first and G-first groups.
     seq = a.groupby("participant_id").agg(first=("condition", lambda s: s[a.loc[s.index, "period"] == 1].iloc[0] if (a.loc[s.index, "period"] == 1).any() else None),
-                                          total=("trust_tias12", lambda s: s.sum(min_count=2)))
+                                          total=("trust_stias3", lambda s: s.sum(min_count=2)))
     seq = seq.dropna()
     if seq["first"].nunique() == 2:
         tt = stats.ttest_ind(seq.loc[seq["first"] == "T", "total"], seq.loc[seq["first"] == "G", "total"], equal_var=False)
@@ -216,7 +216,7 @@ def analyse(data: dict[str, pd.DataFrame]) -> dict:
     sec = {}
     bw = a.pivot_table(index="participant_id", columns="condition", values="chose_recommended", aggfunc="first").dropna()
     sec["H2_chose_recommended"] = mcnemar(bw["T"].astype(bool).to_numpy(), bw["G"].astype(bool).to_numpy(), "Chose a recommended product: G vs T") if {"T", "G"} <= set(bw.columns) else {"note": "insufficient data"}
-    pt, pg = pair("purchase_intention3")
+    pt, pg = pair("purchase_intention")
     sec["H3_purchase_intention"] = paired_summary(pt, pg, "Purchase intention (both tasks with a selection): G − T")
     sa = a.pivot_table(index="participant_id", columns="condition", values="selected_any", aggfunc="first").dropna()
     sec["S_selected_any"] = mcnemar(sa["T"].astype(bool).to_numpy(), sa["G"].astype(bool).to_numpy(), "Made any selection: G vs T") if {"T", "G"} <= set(sa.columns) else {"note": "insufficient data"}
@@ -228,9 +228,6 @@ def analyse(data: dict[str, pd.DataFrame]) -> dict:
 
     # EXPLORATORY
     exp: dict = {}
-    for var in ["trust_stias3", "distrust5_raw", "decision_confidence"]:
-        x, y = pair(var)
-        exp[var] = paired_summary(x, y, f"{var}: G − T")
     wide_p = data.get("analysis_ready_wide")
     if wide_p is not None and "preferred_condition" in wide_p:
         wp = wide_p[~to_bool(wide_p["excluded"]).fillna(False)]
@@ -243,9 +240,9 @@ def analyse(data: dict[str, pd.DataFrame]) -> dict:
     try:
         import statsmodels.api as sm
         import statsmodels.formula.api as smf
-        g = a.dropna(subset=["trust_tias12", "chose_recommended"]).copy()
+        g = a.dropna(subset=["trust_stias3", "chose_recommended"]).copy()
         g["y"] = g.chose_recommended.astype(int)
-        g["trust_c"] = g.trust_tias12 - g.trust_tias12.mean()
+        g["trust_c"] = g.trust_stias3 - g.trust_stias3.mean()
         g["G"] = (g.condition == "G").astype(int)
         if g.y.nunique() == 2 and g.participant_id.nunique() >= 10:
             gee = smf.gee("y ~ trust_c * G", "participant_id", g, family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()).fit()
@@ -258,14 +255,13 @@ def analyse(data: dict[str, pd.DataFrame]) -> dict:
     # Reliability from raw items
     raw = data.get("questionnaire_responses_raw")
     if raw is not None and len(raw):
-        r = raw[raw.item_id.isin(TIAS_ITEMS)].merge(a[["session_id", "condition"]], on="session_id", how="inner")
-        r.loc[r.item_id.isin(TIAS_REVERSED), "value"] = 8 - r.loc[r.item_id.isin(TIAS_REVERSED), "value"]
+        r = raw[raw.item_id.isin(STIAS_ITEMS)].merge(a[["session_id", "condition"]], on="session_id", how="inner")
         rel = {}
         for cond, grp in r.groupby("condition"):
             m = grp.pivot_table(index="session_id", columns="item_id", values="value")
-            m = m[[c for c in TIAS_ITEMS if c in m]]
+            m = m[[c for c in STIAS_ITEMS if c in m]]
             rel[str(cond)] = {"alpha": cronbach_alpha(m), "omega_total": mcdonald_omega(m), "n": int(m.dropna().shape[0])}
-        res["reliability_TIAS12"] = rel
+        res["reliability_STIAS3"] = rel
     return res
 
 
@@ -281,14 +277,14 @@ def write_outputs(res: dict, data: dict[str, pd.DataFrame], out: Path) -> None:
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         a = long[~to_bool(long["excluded"]).fillna(False)]
-        w = a.pivot_table(index="participant_id", columns="condition", values="trust_tias12").dropna()
+        w = a.pivot_table(index="participant_id", columns="condition", values="trust_stias3").dropna()
         if {"T", "G"} <= set(w.columns):
             fig, ax = plt.subplots(figsize=(4.2, 4.6))
             for _, row in w.iterrows():
                 ax.plot([0, 1], [row["T"], row["G"]], color="#b8b2a6", lw=0.6, alpha=0.6)
             ax.errorbar([0, 1], [w["T"].mean(), w["G"].mean()], yerr=[1.96 * w["T"].sem(), 1.96 * w["G"].sem()], color="#1d5547", lw=2, marker="o", capsize=4)
             ax.set_xticks([0, 1], ["Rule-based (T)", "Live LLM (G)"])
-            ax.set_ylabel("Trust (TIAS-12, 1–7)")
+            ax.set_ylabel("Trust (S-TIAS, 1–7)")
             ax.set_ylim(1, 7)
             ax.spines[["top", "right"]].set_visible(False)
             fig.tight_layout()
@@ -320,7 +316,7 @@ def write_outputs(res: dict, data: dict[str, pd.DataFrame], out: Path) -> None:
         pd.DataFrame([{"term": k, **v} for k, v in mm.items() if isinstance(v, dict)]).to_excel(xw, "H1_mixed_model", index=False)
         pd.DataFrame([{"test": k, **v} for k, v in res["secondary"].items()]).to_excel(xw, "secondary_holm", index=False)
         pd.DataFrame([{"test": k, **v} for k, v in res["exploratory"].items() if isinstance(v, dict) and "comparison" in v]).to_excel(xw, "exploratory", index=False)
-        pd.DataFrame([{"condition": k, **v} for k, v in res.get("reliability_TIAS12", {}).items()]).to_excel(xw, "reliability", index=False)
+        pd.DataFrame([{"condition": k, **v} for k, v in res.get("reliability_STIAS3", {}).items()]).to_excel(xw, "reliability", index=False)
     (out / "analysis_report.md").write_text(report(res))
 
 
@@ -347,7 +343,7 @@ def report(res: dict) -> str:
     lines += ["", "## EXPLORATORY (not corrected; hypothesis-generating)", ""]
     for k, v in res["exploratory"].items():
         lines.append(f"- {k}: {json.dumps(v, default=float)[:600]}")
-    lines += ["", "## Reliability", "", *(f"- {k}: alpha {fmt(v['alpha'])}, omega {fmt(v['omega_total'])}, n {v['n']}" for k, v in res.get("reliability_TIAS12", {}).items()), ""]
+    lines += ["", "## Reliability", "", *(f"- {k}: alpha {fmt(v['alpha'])}, omega {fmt(v['omega_total'])}, n {v['n']}" for k, v in res.get("reliability_STIAS3", {}).items()), ""]
     return "\n".join(lines)
 
 
@@ -368,18 +364,17 @@ def synthetic(n: int = 100, effect_dz: float = 0.4, seed: int = 7) -> dict[str, 
             latent = person + (diff / 2 if cond == "G" else -diff / 2)
             sid = f"{pid}-{period}"
             items = {}
-            for it in TIAS_ITEMS:
-                v = int(np.clip(round(latent + rng.normal(0, 0.6)), 1, 7))
-                items[it] = 8 - v if it in TIAS_REVERSED else v
+            for it in STIAS_ITEMS:
+                items[it] = int(np.clip(round(latent + rng.normal(0, 0.6)), 1, 7))
                 raw.append({"participant_id": pid, "session_id": sid, "block": "POST_TASK", "item_id": it, "value": items[it]})
-            trust = np.mean([8 - items[k] if k in TIAS_REVERSED else items[k] for k in TIAS_ITEMS])
+            trust = float(np.mean([items[k] for k in STIAS_ITEMS]))
             acc = rng.random() < (0.45 + (0.15 if cond == "G" else 0))
             sel = acc or rng.random() < 0.6
             rows.append({"participant_id": pid, "session_id": sid, "sequence": seqs[i], "period": period, "condition": cond, "task_id": task,
-                         "excluded": False, "trust_tias12": trust, "trust_stias3": np.mean([items["tias06"], items["tias10"], items["tias11"]]),
-                         "distrust5_raw": np.mean([items[k] for k in TIAS_REVERSED]), "purchase_intention3": (trust + rng.normal(0, 0.8)) if sel else np.nan,
-                         "decision_confidence": int(np.clip(round(trust + rng.normal(0, 1)), 1, 7)), "selected_any": bool(sel), "chose_recommended": bool(acc and sel),
-                         "price_inr": 3800 if sel else np.nan, "task_fit": 80 if sel else np.nan, "messages": int(rng.integers(1, 8)), "decision_seconds": int(rng.integers(60, 400))})
+                         "excluded": False, "trust_stias3": trust,
+                         "purchase_intention": int(np.clip(round(trust + rng.normal(0, 0.8)), 1, 7)) if sel else np.nan,
+                         "selected_any": bool(sel), "chose_recommended": bool(acc and sel),
+                         "price_inr": 3800 if sel else np.nan, "task_fit": 80 if sel else np.nan, "messages": int(rng.integers(1, 7)), "decision_seconds": int(rng.integers(45, 240))})
         wide.append({"participant_id": pid, "excluded": False, "preferred_condition": rng.choice(["T", "G", "none"], p=[0.3, 0.5, 0.2]), "manipulation_check": rng.choice(["T", "G", "not_sure"], p=[0.2, 0.6, 0.2])})
     return {"analysis_ready_long": pd.DataFrame(rows), "questionnaire_responses_raw": pd.DataFrame(raw), "analysis_ready_wide": pd.DataFrame(wide)}
 
@@ -394,7 +389,7 @@ def main() -> None:
         data = synthetic()
         res = analyse(data)
         write_outputs(res, data, args.out)
-        print(json.dumps({"H1": res["H1_confirmatory_trust"], "reliability": res.get("reliability_TIAS12")}, indent=2, default=float))
+        print(json.dumps({"H1": res["H1_confirmatory_trust"], "reliability": res.get("reliability_STIAS3")}, indent=2, default=float))
         return
     if not args.data:
         ap.error("--data is required (or use --selftest)")

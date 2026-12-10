@@ -128,9 +128,9 @@ export function verifyPreview(token: string | null | undefined): boolean {
  * only through a recorded human decision. Nothing is excluded automatically. */
 export const QUALITY_RULES = {
   Q1_ATTENTION_FAIL: { severity: "PREREGISTERED_EXCLUSION", text: "Failed the instructed-response item (attn01 ≠ 2)." },
-  Q2_TOO_FAST: { severity: "PREREGISTERED_EXCLUSION", text: "Total time from consent to completion under 4 minutes." },
+  Q2_TOO_FAST: { severity: "PREREGISTERED_EXCLUSION", text: "Total time from consent to completion under 2.5 minutes." },
   Q3_NO_ENGAGEMENT: { severity: "REVIEW", text: "Sent no message to the assistant in one or both tasks." },
-  Q4_STRAIGHTLINE: { severity: "REVIEW", text: "Identical answers to all 12 trust items in a session (reverse-keyed items included)." },
+  Q4_STRAIGHTLINE: { severity: "REVIEW", text: "The same answer to all six trust items across both tasks (possible inattention; also a legitimate pattern, so review only)." },
   Q5_TECH_FAILURE: { severity: "REVIEW", text: "Two or more assistant technical errors in one session." },
 } as const;
 
@@ -144,7 +144,7 @@ export async function runQualityRules() {
   await db().execute(sql`
     insert into data_quality_flags (participant_id, rule, severity, detail)
     select id, 'Q2_TOO_FAST', 'PREREGISTERED_EXCLUSION', jsonb_build_object('seconds', extract(epoch from completed_at - consented_at)::int)
-    from participants where status = 'COMPLETED' and completed_at - consented_at < interval '4 minutes'
+    from participants where status = 'COMPLETED' and completed_at - consented_at < interval '150 seconds'
     on conflict do nothing`);
   await db().execute(sql`
     insert into data_quality_flags (participant_id, rule, severity, detail)
@@ -154,10 +154,10 @@ export async function runQualityRules() {
     on conflict do nothing`);
   await db().execute(sql`
     insert into data_quality_flags (participant_id, rule, severity, detail)
-    select q.participant_id, 'Q4_STRAIGHTLINE', 'REVIEW', jsonb_build_object('session', q.session_id)
+    select q.participant_id, 'Q4_STRAIGHTLINE', 'REVIEW', jsonb_build_object('value', min(q.value))
     from questionnaire_responses q join participants p on p.id = q.participant_id
     where q.item_id like 'tias%' and p.status = 'COMPLETED'
-    group by q.participant_id, q.session_id having count(distinct q.value) = 1 and count(*) = 12
+    group by q.participant_id having count(distinct q.value) = 1 and count(*) = 6
     on conflict do nothing`);
   await db().execute(sql`
     insert into data_quality_flags (participant_id, rule, severity, detail)
@@ -249,10 +249,10 @@ export async function distribution(column: "device_category" | "os_family" | "br
   return db().execute<{ k: string; n: number }>(sql`select coalesce(${sql.raw(column)}, 'unknown') as k, count(*)::int as n from participants where cohort = 'MAIN' group by 1 order by 2 desc`);
 }
 
-/** Self-reported geography, with cells under 5 suppressed to limit re-identification risk. */
-export async function geography() {
+/** Self-reported age groups, with cells under 5 suppressed to limit re-identification risk. */
+export async function ageGroups() {
   const rows = await db().execute<{ k: string; n: number }>(sql`
-    select coalesce(b.answers->>'country','unknown') || coalesce(' / ' || (b.answers->>'region'), '') as k, count(*)::int as n
+    select coalesce(b.answers->>'ageBracket','unknown') as k, count(*)::int as n
     from baseline_responses b join participants p on p.id = b.participant_id where p.cohort = 'MAIN' group by 1 order by 2 desc`);
   let suppressed = 0;
   const shown = rows.filter((r) => { if (Number(r.n) < 5) { suppressed += Number(r.n); return false; } return true; });

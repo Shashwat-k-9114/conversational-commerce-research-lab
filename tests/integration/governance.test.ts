@@ -108,8 +108,8 @@ describe("governance, lifecycle, blinding and exports", () => {
     const get = (name: string) => strFromU8(Object.entries(z).find(([k]) => k.endsWith("/" + name))![1]);
     const wide = get("analysis_ready_wide.csv").trim().split("\n");
     expect(wide.length).toBe(1 + 4);
-    expect(wide[0]).toContain("trust_tias12_T");
-    expect(wide[0]).toContain("trust_tias12_G");
+    expect(wide[0]).toContain("trust_stias3_T");
+    expect(wide[0]).toContain("trust_stias3_G");
     const long = get("analysis_ready_long.csv").trim().split("\n");
     expect(long.length).toBe(1 + 8);
     expect(get("analysis_ready_long.csv")).toMatch(/true/); // one excluded participant is marked
@@ -117,7 +117,7 @@ describe("governance, lifecycle, blinding and exports", () => {
     expect(manifest.files.length).toBeGreaterThan(15);
     for (const f of manifest.files) expect(f.sha256).toMatch(/^[0-9a-f]{64}$/);
     expect(get("product_selections.csv")).toContain("no_selection");
-    expect(get("data_dictionary.csv")).toContain("trust_tias12");
+    expect(get("data_dictionary.csv")).toContain("trust_stias3");
   });
 
   it("test-data purge never touches MAIN or PILOT", async () => {

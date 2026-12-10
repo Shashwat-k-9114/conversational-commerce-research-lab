@@ -5,7 +5,7 @@
  */
 import { STUDY_INFO } from "./study-info";
 
-export const CONSENT_VERSION = "consent-v2-draft";
+export const CONSENT_VERSION = "consent-v3-draft";
 
 export const INFO_SECTIONS: { title: string; body: string[] }[] = [
   { title: "What is this study about?", body: [
@@ -13,9 +13,9 @@ export const INFO_SECTIONS: { title: string; body: string[] }[] = [
     "To keep the study fair, we will not tell you in advance how each assistant works. We explain this fully at the end.",
   ] },
   { title: "What will I do?", body: [
-    "Answer a few background questions (for example your age range and how often you shop online).",
-    "Complete two short shopping tasks in a fictional store. In each one you can browse, compare and chat with an automated assistant, and then choose a product or choose none.",
-    "After each task, answer about 15 short questions. The whole study takes about 10–12 minutes.",
+    "Answer three quick background questions (your age range and how often you use chatbots and AI tools).",
+    "Complete two short shopping tasks in a fictional store. In each one you can browse, compare and chat with an automated assistant, and then choose a product or choose none. You can send the assistant up to 6 messages per task.",
+    "After each task, answer 3–5 short questions, then 2 final questions at the end. The whole study takes about 5–7 minutes.",
   ] },
   { title: "The shopping assistants", body: [
     "Both assistants are computer programs, not people. At least one of them uses artificial intelligence (a large language model) to write its replies.",

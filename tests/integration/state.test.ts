@@ -18,14 +18,14 @@ describe("public state per stage (what the client renders)", () => {
       await P.select(p, { productId: null, selectionChanges: 0 });
       p = await load(p.id);
       const q = (await P.publicState(p)) as { questionnaire?: { items: unknown[] } };
-      expect(q.questionnaire?.items.length, `QUESTIONNAIRE_${period}`).toBeGreaterThan(10);
+      expect(q.questionnaire?.items.length, `QUESTIONNAIRE_${period}`).toBeGreaterThanOrEqual(3);
       await P.submitQuestionnaire(p, answersFor(q.questionnaire!.items as ReturnType<typeof postTaskItems>));
     }
     p = await load(p.id);
     const f = (await P.publicState(p)) as { stage: string; questionnaire?: { block: string; items: unknown[] } };
     expect(f.stage).toBe("FINAL");
     expect(f.questionnaire?.block).toBe("FINAL");
-    expect(f.questionnaire?.items.length).toBe(4);
+    expect(f.questionnaire?.items.length).toBe(3);
   });
 });
 
@@ -41,12 +41,12 @@ describe("final block idempotency", () => {
       await P.submitQuestionnaire(p, answersFor(q.items as ReturnType<typeof postTaskItems>));
     }
     p = await load(p.id);
-    const ans = { pref01: 1, useful01: 1, mc01: 1, fb01: null };
+    const ans = { pref01: 1, mc01: 1, fb01: null };
     await Promise.allSettled([P.submitQuestionnaire(p, ans), P.submitQuestionnaire(p, ans), P.submitQuestionnaire(p, ans)]);
     const { db } = await import("@/lib/db");
     const { sql } = await import("drizzle-orm");
     const r = await db().execute<{ n: number }>(sql`select count(*)::int as n from questionnaire_responses where participant_id = ${p.id} and block = 'FINAL'`);
-    expect(Number(r[0]!.n)).toBe(4);
+    expect(Number(r[0]!.n)).toBe(3);
     expect((await load(p.id)).status).toBe("COMPLETED");
   });
 });

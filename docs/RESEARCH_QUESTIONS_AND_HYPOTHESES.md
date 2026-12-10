@@ -1,4 +1,4 @@
-# Research questions and hypotheses (DRAFT v1, for researcher review)
+# Research questions and hypotheses (DRAFT v2, short instrument, for researcher review)
 
 **Provisional title.** *From Chatbots to Live LLMs: A Controlled Experiment on Consumer Trust, Purchase Intention and Shopping Behaviour in Conversational Commerce.*
 
@@ -18,11 +18,11 @@ This experiment does **not** observe real purchases. Selections are simulated ch
 ## Hypotheses
 | ID | Status | Statement | Test |
 |---|---|---|---|
-| H1 | **Primary, confirmatory** | Trust (TIAS-12 mean) differs between conditions G and T. Two-sided; no direction is assumed. | Paired t-test on G − T. Wilcoxon signed-rank and a mixed model with period and task as sensitivity checks |
+| H1 | **Primary, confirmatory** | Trust (S-TIAS mean, 3 items) differs between conditions G and T. Two-sided; no direction is assumed. | Paired t-test on G − T. Wilcoxon signed-rank and a mixed model with period and task as sensitivity checks |
 | H2 | Secondary | The proportion of tasks in which a recommended product is chosen differs between conditions | Exact McNemar test |
-| H3 | Secondary | Purchase intention toward the selected product differs (participants who selected a product in both tasks) | Paired t-test |
+| H3 | Secondary | Purchase intention (single item) toward the selected product differs (participants who selected a product in both tasks) | Paired t-test |
 | S1 | Secondary | Making any selection (vs choosing none) differs | Exact McNemar test |
-| E1–E5 | Exploratory | S-TIAS and distrust subscales; decision confidence; overall preference; manipulation check; trust × recommendation acceptance (GEE) | See STATISTICAL_ANALYSIS_PLAN.md |
+| E1–E3 | Exploratory | Overall preference; manipulation check; trust × recommendation acceptance (GEE) | See STATISTICAL_ANALYSIS_PLAN.md |
 
 H2, H3 and S1 form one family with Holm correction. Exploratory results are labelled as such and are not corrected.
 

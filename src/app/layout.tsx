@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Everyday Shopping Study", template: "%s · Everyday Shopping Study" },
-  description: "A 10–12 minute online research study about choosing products with the help of a shopping assistant.",
+  description: "A 5–7 minute online research study about choosing products with the help of a shopping assistant.",
   robots: { index: false, follow: false },
   icons: { icon: "/icon.svg" },
 };
