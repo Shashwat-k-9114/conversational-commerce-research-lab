@@ -4,7 +4,7 @@ The configuration bundle (`src/lib/server/config.ts`, `configBundle()`) is hashe
 
 - catalogue version and SHA-256 (20 fictional products, two parallel tasks with a notional budget of ₹6,000 each);
 - task briefs; the sequence plan;
-- assistant T (`rules-v1`, response-delay setting) and assistant G (model, prompt version, settings, prompt SHA-256 per task);
+- assistant T (`rules-v2`, response-delay setting) and assistant G (model, prompt version, settings, prompt SHA-256 per task);
 - interaction limits (6 messages per task, 400 characters per message, at most 3 recommendations per reply, 10-turn context);
 - instrument versions and item IDs; scoring rules;
 - consent version (`consent-v3-draft`);
@@ -22,3 +22,6 @@ Both catalogues use the same price ladder (₹1,499–6,999), the same distribut
 4. Error modes: G can make grounding errors (counted); T cannot.
 
 These differences are the treatment, not confounds to remove.
+
+## Assistant T change log
+- **rules-v2 (2026-12-10, before any data collection).** Researcher testing showed rules-v1 failing on common requests: "show all … and compare them", "which is the most expensive", "compare them" with no names, a stated budget above the brief (it then led with an over-brief product, and the catalogue blurb "over the stated budget" contradicted the participant's ₹20k budget), and "cheapest with noise cancelling" (a drawback "No noise cancellation" was counted as having the feature). Added `list_all` and `superlative` intents (price, battery, weight, water rating, filtered by any named need), compare-the-last-discussed fallback, within-brief-first ranking with a brief reminder, and feature-list-based evidence for noise cancellation and multipoint. Catalogue blurbs for the two over-budget products now say "priced above the ₹6,000 task budget" (`cat-2026.12.2`). Regression tests: `tests/unit/traditional.test.ts` ("rules-v2"). This keeps T a competent conventional assistant, as the protocol requires; it remains non-generative.

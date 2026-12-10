@@ -7,7 +7,7 @@
  * for the brief. `fit` is a researcher-defined task-fit score (0-100) used only in analysis; it is
  * never shown to participants and never given to either assistant.
  */
-export const CATALOGUE_VERSION = "cat-2026.12.1";
+export const CATALOGUE_VERSION = "cat-2026.12.2";
 
 export type TaskId = "T1_HEADPHONES" | "T2_SPEAKERS";
 
@@ -120,7 +120,7 @@ export const PRODUCTS: Product[] = [
     waterResistance: "None", bluetooth: "5.3", features: ["Extra bass", "Active noise cancellation"],
     bestFor: ["Bass-heavy music"], pros: ["Longest battery", "Powerful bass"],
     cons: ["Over budget", "Heavy", "Muffled calls"],
-    warrantyMonths: 12, summary: "Bass-focused headphones that are over the stated budget.",
+    warrantyMonths: 12, summary: "Bass-focused headphones priced above the ₹6,000 task budget.",
     art: { tone: "rust", variant: 3 }, fit: 30 }),
   H({ id: "H10", name: "Quill Lite", brand: "Quill", priceInr: 3299, batteryHours: 28, weightGrams: 175,
     waterResistance: "IPX4", bluetooth: "5.3", features: ["Ambient mode", "Dual microphones"],
@@ -182,7 +182,7 @@ export const PRODUCTS: Product[] = [
     waterResistance: "IPX4", bluetooth: "5.3", features: ["Extra bass", "Light show"],
     bestFor: ["Bass-heavy music"], pros: ["Longest battery", "Powerful bass"],
     cons: ["Over budget", "Very heavy", "Hard to carry on trips"],
-    warrantyMonths: 12, summary: "A bass-focused party speaker that is over the stated budget.",
+    warrantyMonths: 12, summary: "A bass-focused party speaker priced above the ₹6,000 task budget.",
     art: { tone: "rust", variant: 3 }, fit: 30 }),
   S({ id: "S10", name: "Quill Pocket", brand: "Quill", priceInr: 3299, batteryHours: 18, weightGrams: 380,
     waterResistance: "IPX7", bluetooth: "5.3", features: ["Carry loop", "Stereo pairing"],

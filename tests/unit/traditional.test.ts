@@ -83,3 +83,41 @@ describe("competence on representative questions", () => {
     expect(rank(H, ["calls", "commute"], 6000).map((p) => p.id)).toEqual(rank(H, ["calls", "commute"], 6000).map((p) => p.id));
   });
 });
+
+describe("rules-v2: regressions from researcher testing (2026-12-10)", () => {
+  const say = (taskId: "T1_HEADPHONES" | "T2_SPEAKERS", message: string, history: { role: "participant" | "assistant"; text: string; productIds?: string[] }[] = []) =>
+    respondTraditional({ taskId, message, history });
+  it("'show all … and compare them' lists every product with key specs", () => {
+    const r = say("T2_SPEAKERS", "Show all the speakers and compare them");
+    expect(r.intent).toBe("list_all");
+    for (const p of productsForTask("T2_SPEAKERS")) expect(r.text).toContain(p.name);
+  });
+  it("answers superlatives exactly from the catalogue", () => {
+    const top = (k: (p: ReturnType<typeof productsForTask>[number]) => number) => [...productsForTask("T2_SPEAKERS")].sort((a, b) => k(b) - k(a))[0]!;
+    expect(say("T2_SPEAKERS", "Which is the most expensive speaker?").productIds[0]).toBe(top((p) => p.priceInr).id);
+    expect(say("T2_SPEAKERS", "which has the longest battery life?").productIds[0]).toBe(top((p) => p.batteryHours).id);
+    expect(say("T1_HEADPHONES", "which is the lightest?").productIds[0]).toBe([...productsForTask("T1_HEADPHONES")].sort((a, b) => a.weightGrams - b.weightGrams)[0]!.id);
+  });
+  it("'cheapest with noise cancelling' only considers products that actually have it", () => {
+    const r = say("T1_HEADPHONES", "cheapest one with noise cancelling");
+    expect(r.intent).toBe("superlative");
+    for (const id of r.productIds) expect(findProduct(id)!.features.some((f) => /noise cancellation/i.test(f))).toBe(true);
+  });
+  it("a drawback like 'No noise cancellation' is never counted as having the feature", () => {
+    const r = say("T1_HEADPHONES", "I need noise cancellation");
+    for (const id of r.productIds) expect(findProduct(id)!.features.some((f) => /noise cancellation/i.test(f))).toBe(true);
+  });
+  it("a budget above the brief keeps within-brief products first and reminds the participant", () => {
+    const r = say("T2_SPEAKERS", "Understood 20k the best speaker");
+    expect(r.productIds.every((id) => findProduct(id)!.priceInr <= 6000)).toBe(true);
+    expect(r.text).toMatch(/brief is to spend up to ₹6,000/);
+    expect(r.text).not.toMatch(/over the stated budget/);
+  });
+  it("'compare them' compares the products just discussed, and works even as a first message", () => {
+    const first = say("T1_HEADPHONES", "Need a headphone for travel with all day battery");
+    const r = say("T1_HEADPHONES", "Compare the 3 products", [{ role: "participant", text: "Need a headphone for travel with all day battery" }, { role: "assistant", text: first.text, productIds: first.productIds }]);
+    expect(r.intent).toBe("compare");
+    expect(r.productIds).toEqual(first.productIds);
+    expect(say("T1_HEADPHONES", "Compare the 3 products").intent).toBe("compare");
+  });
+});

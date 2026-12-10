@@ -61,3 +61,11 @@ describe("LLM grounding and controls", () => {
     delete process.env.GROQ_API_KEY;
   });
 });
+
+describe("LLM output rendering", () => {
+  it("turns double-escaped line breaks into real ones", async () => {
+    const { parseModelOutput } = await import("@/lib/assistants/llm");
+    const r = parseModelOutput(JSON.stringify({ reply: "Line one.\\nLine two.", product_ids: ["H04"] }), "T1_HEADPHONES");
+    expect(r.text).toBe("Line one.\nLine two.");
+  });
+});

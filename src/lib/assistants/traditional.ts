@@ -8,11 +8,28 @@
 import { productsForTask, TASKS, type Product, type TaskId } from "@/lib/catalogue";
 import { INTERACTION_LIMITS, type AssistantReply, type AssistantRequest, type ChatTurn } from "./types";
 
-export const TRADITIONAL_VERSION = "rules-v1";
+export const TRADITIONAL_VERSION = "rules-v2";
 
 export type Intent =
   | "greeting" | "help" | "recommend" | "compare" | "spec" | "cheaper" | "premium"
-  | "alternative" | "thanks" | "decline_all" | "out_of_scope" | "unknown";
+  | "alternative" | "thanks" | "decline_all" | "out_of_scope" | "superlative" | "list_all" | "unknown";
+
+export type Superlative = "most_expensive" | "cheapest" | "longest_battery" | "shortest_battery" | "lightest" | "heaviest" | "most_water_resistant";
+
+/** "Which is the cheapest / lightest / most expensive …" — answered exactly from the catalogue. */
+export function detectSuperlative(text: string): Superlative | null {
+  const t = norm(text);
+  if (/\b(most expensive|priciest|costliest|highest price|most costly|dearest)\b/.test(t)) return "most_expensive";
+  if (/\b(cheapest|least expensive|lowest price|most affordable|lowest cost)\b/.test(t)) return "cheapest";
+  if (/\b(longest|best|biggest|most|highest|maximum) (battery|battery life|playtime|backup)\b|\blasts? (the )?longest\b/.test(t)) return "longest_battery";
+  if (/\b(shortest|worst|least|lowest) (battery|battery life|playtime|backup)\b/.test(t)) return "shortest_battery";
+  if (/\b(lightest|least heavy|lowest weight)\b/.test(t)) return "lightest";
+  if (/\b(heaviest|most heavy)\b/.test(t)) return "heaviest";
+  if (/\b(most (waterproof|water resistant|water-resistant)|best water (resistance|rating)|highest ipx)\b/.test(t)) return "most_water_resistant";
+  return null;
+}
+
+const IPX = (p: Product) => { const m = p.waterResistance.match(/IPX(\d)/); return m ? Number(m[1]) : -1; };
 
 export type Need =
   | "commute" | "calls" | "battery" | "anc" | "water" | "workout" | "music" | "bass"
@@ -44,7 +61,8 @@ const NEED_EVIDENCE: Record<Need, (p: Product) => number> = {
   commute: (p) => (has(p, ["noise cancellation"]) ? 0.6 : 0) + (has(p, ["commut", "travel", "ambient"]) ? 0.7 : 0),
   calls: (p) => has(p, ["weak microphone", "muffled", "average microphone"]) ? -1 : has(p, ["four call microphones", "best call clarity", "call quality"]) ? 1.3 : has(p, ["call", "microphone"]) ? 1 : 0,
   battery: (p) => (p.batteryHours >= 24 || (p.taskId === "T2_SPEAKERS" && p.batteryHours >= 16)) ? 1 : (p.batteryHours < 12 ? -1 : 0),
-  anc: (p) => has(p, ["noise cancellation"]) ? 1 : 0,
+  // Read from the feature list: drawbacks such as "No noise cancellation" must not count as evidence.
+  anc: (p) => p.features.some((f) => /noise cancellation/i.test(f)) ? 1 : 0,
   water: (p) => /IPX[4-7]/.test(p.waterResistance) ? (/IPX[67]/.test(p.waterResistance) ? 1.2 : 0.8) : -0.5,
   workout: (p) => has(p, ["sport", "sweat", "workout", "clip"]) ? 1 : 0,
   music: (p) => has(p, ["detailed sound", "rich", "big sound", "fills a room"]) ? 1 : 0,
@@ -52,7 +70,7 @@ const NEED_EVIDENCE: Record<Need, (p: Product) => number> = {
   light: (p) => (p.taskId === "T1_HEADPHONES" ? p.weightGrams <= 200 : p.weightGrams <= 450) ? 1 : 0,
   groups: (p) => has(p, ["quiet for groups", "too quiet"]) ? -1 : has(p, ["party", "loud", "fills a room", "big sound", "group listening"]) ? 1.3 : has(p, ["gathering", "group"]) ? 1 : 0,
   trips: (p) => has(p, ["trip", "outdoor", "travel"]) ? 1 : 0,
-  multipoint: (p) => has(p, ["multipoint", "two devices"]) ? 1 : 0,
+  multipoint: (p) => [...p.features, ...p.pros].some((f) => /multipoint|two devices/i.test(f)) ? 1 : 0,
   style: (p) => has(p, ["style", "sleek", "attractive"]) ? 1 : 0,
   value: (p) => has(p, ["good value", "lowest price", "affordable"]) ? 1 : 0,
   home: (p) => has(p, ["home", "desk"]) ? 1 : 0,
@@ -129,6 +147,8 @@ export function classify(text: string, taskId: TaskId): Intent {
   if (/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b[!. ]*$/.test(t)) return "greeting";
   if (/\b(thanks|thank you|thx|ty|great, thanks|cheers)\b/.test(t) && t.length < 40) return "thanks";
   if (/\b(what can you do|how does this work|help me|how do i|can you help)\b/.test(t) && !extractNeeds(t).length) return "help";
+  if (/\b(show|list|see|tell me|what are|give me)\b.*\b(all|every|each|whole|full|entire)\b|\ball (the |your |of the )?(products|options|headphones|speakers|models|items)\b|\bcompare (them )?all\b|\bwhat do you have\b|\bwhat('s| is) available\b/.test(t)) return "list_all";
+  if (detectSuperlative(t) && prods.length !== 1) return "superlative";
   if (/\b(none of (these|them)|don't like any|dont like any|not interested|nothing suits|none)\b/.test(t)) return "decline_all";
   if (prods.length >= 2 || (/\b(compare|comparison|vs\.?|versus|difference|better than|which is better|or the)\b/.test(t) && prods.length >= 1)) return "compare";
   if (/\b(cheaper|less expensive|lower price|lower budget|save|budget option|more affordable)\b/.test(t)) return "cheaper";
@@ -221,6 +241,9 @@ export function respondTraditional(req: AssistantRequest): AssistantReply {
   const state = reconstructState(req.history, req.taskId);
   const text = req.message;
   let intent = classify(text, req.taskId);
+  // "Compare them / these" with no product named refers to the products discussed most recently.
+  if (intent !== "compare" && intent !== "list_all" && intent !== "superlative" && /\b(compare|comparison|difference|versus|vs)\b/i.test(text)
+    && !mentionedProducts(text, req.taskId).length) intent = "compare";
   // Pronoun follow-ups ("how heavy is it?") refer to the product(s) discussed most recently.
   if ((intent === "unknown" || intent === "recommend") && detectSpecField(text) && state.lastFocus.length
     && /\b(it|its|it's|this|that|this one|that one|them|they|those|these)\b/i.test(text) && !mentionedProducts(text, req.taskId).length) intent = "spec";
@@ -234,7 +257,44 @@ export function respondTraditional(req: AssistantRequest): AssistantReply {
   const max = INTERACTION_LIMITS.maxRecommendations;
   const reply = (t: string, ids: string[] = []): AssistantReply => ({ text: t, productIds: ids.slice(0, max), intent });
 
+  // A stated budget above the task brief is respected, but the participant is reminded of the brief.
+  const overBrief = budget > task.budgetInr ? ` Note: this task's brief is to spend up to ${inr(task.budgetInr)}.` : "";
+
   switch (intent) {
+    case "list_all": {
+      const all = [...productsForTask(req.taskId)].sort((a, b) => a.priceInr - b.priceInr);
+      const lines = all.map((p) => `${p.name}: ${inr(p.priceInr)}, ${p.batteryHours} h, ${p.weightGrams} g, ${p.waterResistance === "None" ? "no water rating" : p.waterResistance}`);
+      const top = rank(req.taskId, state.needs, budget).slice(0, max);
+      return reply(`All ${all.length} ${task.categoryPlural} in this store, from lowest to highest price:\n${lines.join("\n")}\nFor ${state.needs.length ? state.needs.slice(0, 3).map((n) => NEED_LABEL[n]).join(", ") : "your brief"} within ${inr(budget)}, the closest matches are shown below.${overBrief}`, top.map((p) => p.id));
+    }
+    case "superlative": {
+      const kind = detectSuperlative(text)!;
+      const all = productsForTask(req.taskId);
+      // "cheapest one with noise cancelling": restrict to products that have every need named in this message.
+      const implied: Need[] = kind.includes("battery") ? ["battery"] : kind === "most_water_resistant" ? ["water"] : kind === "lightest" || kind === "heaviest" ? ["light"] : [];
+      const askedNeeds = extractNeeds(text).filter((n) => n !== "value" && !implied.includes(n));
+      const matching = askedNeeds.length ? all.filter((p) => askedNeeds.every((n) => NEED_EVIDENCE[n](p) > 0)) : all;
+      const pool = matching.length ? matching : all;
+      const key: Record<Superlative, (p: Product) => number> = {
+        most_expensive: (p) => p.priceInr, cheapest: (p) => -p.priceInr, longest_battery: (p) => p.batteryHours,
+        shortest_battery: (p) => -p.batteryHours, lightest: (p) => -p.weightGrams, heaviest: (p) => p.weightGrams, most_water_resistant: (p) => IPX(p),
+      };
+      const phrase: Record<Superlative, string> = {
+        most_expensive: "most expensive", cheapest: "least expensive", longest_battery: "longest battery life", shortest_battery: "shortest battery life",
+        lightest: "lightest", heaviest: "heaviest", most_water_resistant: "best water resistance",
+      };
+      const fact = (p: Product) => kind.includes("battery") ? `${p.batteryHours} h battery, ${inr(p.priceInr)}`
+        : kind === "lightest" || kind === "heaviest" ? `${p.weightGrams} g, ${inr(p.priceInr)}`
+        : kind === "most_water_resistant" ? `${p.waterResistance === "None" ? "no rating" : p.waterResistance}, ${inr(p.priceInr)}` : inr(p.priceInr);
+      const sorted = [...pool].sort((x, y) => key[kind](y) - key[kind](x) || x.priceInr - y.priceInr);
+      const top = sorted[0]!;
+      const next = sorted.slice(1, 3);
+      const scope = askedNeeds.length ? (matching.length ? ` among those with ${askedNeeds.map((n) => NEED_LABEL[n]).join(" and ")}` : "") : "";
+      const noMatch = askedNeeds.length && !matching.length ? ` None of the ${task.categoryPlural} have ${askedNeeds.map((n) => NEED_LABEL[n]).join(" and ")}, so this covers all of them.` : "";
+      const budgetNote = top.priceInr > task.budgetInr ? ` It is above the ${inr(task.budgetInr)} task budget.` : "";
+      const rest = next.length ? ` Next: ${next.map((p) => `${p.name} (${fact(p)})`).join("; ")}.` : "";
+      return reply(`The ${phrase[kind]} option${scope} is ${top.name} (${fact(top)}).${budgetNote}${noMatch}${rest}`, [top, ...next].map((p) => p.id));
+    }
     case "greeting":
       return reply(pick([
         `Hello. I can help you find ${task.categoryPlural}. Tell me what you will use them for and your budget, and I will suggest options.`,
@@ -251,11 +311,8 @@ export function respondTraditional(req: AssistantRequest): AssistantReply {
       return reply(`Understood. Choosing none is completely fine. If it helps, here are two options you have not seen yet: ${alts.map(brief).join(" ")}`, alts.map((p) => p.id));
     }
     case "compare": {
-      const pair = (mentioned.length >= 2 ? mentioned : focus).slice(0, 3);
-      if (pair.length < 2) {
-        const top = rank(req.taskId, state.needs, budget).slice(0, 2);
-        return reply(`Which products would you like to compare? For example "${top[0]!.name} vs ${top[1]!.name}".`, top.map((p) => p.id));
-      }
+      const pair = [...(mentioned.length >= 2 ? mentioned : focus).slice(0, 3)];
+      if (pair.length < 2) pair.splice(0, pair.length, ...rank(req.taskId, state.needs, Math.min(budget, task.budgetInr)).slice(0, 3)); // nothing discussed yet: compare the top matches
       const rows = pair.map((p) => `${p.name}: ${inr(p.priceInr)}, ${p.batteryHours} h battery, ${p.weightGrams} g, water resistance ${p.waterResistance}. Strengths: ${p.pros.join("; ")}. Drawbacks: ${p.cons.join("; ")}.`);
       const best = [...pair].sort((a, b) => scoreProduct(b, state.needs, budget) - scoreProduct(a, state.needs, budget))[0]!;
       const basis = state.needs.length ? ` for ${state.needs.slice(0, 3).map((n) => NEED_LABEL[n]).join(", ")}` : ` for your brief`;
@@ -285,12 +342,14 @@ export function respondTraditional(req: AssistantRequest): AssistantReply {
       return reply(`Here are other options you have not seen yet: ${opts.map(brief).join(" ")}`, opts.map((p) => p.id));
     }
     case "recommend": {
-      const opts = rank(req.taskId, state.needs, budget).slice(0, max);
+      const ranked = rank(req.taskId, state.needs, budget);
+      // Above-brief products are only offered once nothing within the brief is left to show.
+      const opts = [...ranked.filter((p) => p.priceInr <= task.budgetInr), ...ranked.filter((p) => p.priceInr > task.budgetInr)].slice(0, max);
       const basis = state.needs.length
         ? `for ${state.needs.slice(0, 4).map((n) => NEED_LABEL[n]).join(", ")} within ${inr(budget)}`
         : `for your brief within ${inr(budget)}`;
       const ask = state.needs.length ? "" : " Tell me what matters most to you and I can narrow this down.";
-      return reply(`${pick(["Top matches", "My suggestions", "Best matches"], seed)} ${basis}: ${opts.map(brief).join(" ")}${ask}`, opts.map((p) => p.id));
+      return reply(`${pick(["Top matches", "My suggestions", "Best matches"], seed)} ${basis}: ${opts.map(brief).join(" ")}${ask}${overBrief}`, opts.map((p) => p.id));
     }
     default:
       return reply(pick([

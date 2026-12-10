@@ -98,7 +98,8 @@ export function parseModelOutput(raw: string, taskId: TaskId): { text: string; p
   const valid = new Set(productsForTask(taskId).map((p) => p.id));
   const ids = Array.isArray(o.product_ids) ? o.product_ids.filter((x): x is string => typeof x === "string") : [];
   const kept = [...new Set(ids.filter((id) => valid.has(id)))].slice(0, INTERACTION_LIMITS.maxRecommendations);
-  const text = o.reply.replace(/<[^>]*>/g, "").replace(/\s+\n/g, "\n").trim().slice(0, 1200);
+  // Some models double-escape line breaks inside the JSON string; show them as real line breaks.
+  const text = o.reply.replace(/\\n/g, "\n").replace(/<[^>]*>/g, "").replace(/\s+\n/g, "\n").trim().slice(0, 1200);
   return { text, productIds: kept, dropped: ids.length - kept.length };
 }
 
