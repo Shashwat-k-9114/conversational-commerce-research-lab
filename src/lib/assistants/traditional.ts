@@ -1,5 +1,5 @@
 /**
- * Condition T — conventional, non-generative shopping assistant ("rules-v1").
+ * Condition T — conventional, non-generative shopping assistant ("rules-v2").
  *
  * Technique: keyword/synonym intent classification + slot extraction + deterministic weighted
  * recommendation scoring over the frozen catalogue + response templates + conversation state

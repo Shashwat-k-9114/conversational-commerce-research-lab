@@ -1,5 +1,5 @@
 /**
- * Frozen product catalogue v1 (catalogue id: cat-2026.12.1).
+ * Frozen product catalogue v1 (catalogue id: cat-2026.12.2).
  *
  * All brands and products are fictional. Prices are notional Indian rupees; no payment exists.
  * The two task catalogues are structurally parallel: ten products each, the same price ladder,
