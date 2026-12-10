@@ -18,7 +18,7 @@ export const TRANSITIONS: Record<LifecycleState, LifecycleState[]> = {
 };
 
 export interface GateContext {
-  ethicsStatus: string; // NOT_SUBMITTED | SUBMITTED | APPROVED | EXEMPT_DETERMINED | REJECTED
+  ethicsStatus: string; // NOT_SUBMITTED | SUBMITTED | APPROVED | EXEMPT_DETERMINED | SELF_ASSESSED_NO_COMMITTEE | REJECTED
   configApproved: boolean;
   preregistrationUrl: string | null;
   qualityReviewComplete: boolean;
@@ -28,8 +28,8 @@ export interface GateContext {
 export function transitionBlockers(from: LifecycleState, to: LifecycleState, ctx: GateContext): string[] {
   const out: string[] = [];
   if (!TRANSITIONS[from].includes(to)) out.push(`Transition ${from} → ${to} is not permitted`);
-  const ethicsOk = ctx.ethicsStatus === "APPROVED" || ctx.ethicsStatus === "EXEMPT_DETERMINED";
-  if ((to === "PILOT" || to === "LIVE_COLLECTION") && !ethicsOk) out.push("An ethics approval or exemption determination must be recorded first");
+  const ethicsOk = ctx.ethicsStatus === "APPROVED" || ctx.ethicsStatus === "EXEMPT_DETERMINED" || ctx.ethicsStatus === "SELF_ASSESSED_NO_COMMITTEE";
+  if ((to === "PILOT" || to === "LIVE_COLLECTION") && !ethicsOk) out.push("An ethics decision (approval, exemption, or a documented self-assessment for independent research) must be recorded first");
   if ((to === "PILOT" || to === "LIVE_COLLECTION") && !ctx.configApproved) out.push("Both researchers must approve the experiment configuration first");
   if (to === "LIVE_COLLECTION" && !ctx.preregistrationUrl) out.push("A preregistration URL must be recorded before the main study opens");
   if (to === "DATASET_FROZEN" && !ctx.qualityReviewComplete) out.push("All REVIEW data-quality flags need a recorded human decision before freezing");

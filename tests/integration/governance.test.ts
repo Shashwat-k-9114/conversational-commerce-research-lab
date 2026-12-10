@@ -30,6 +30,7 @@ describe("governance, lifecycle, blinding and exports", () => {
     expect(await L.configApproved((await getExperiment()).activeConfigVersionId)).toBe(false); // one approval is not enough
     await L.approveConfig(b, STATEMENT);
     await expect(L.recordEthics(a, "APPROVED", "")).rejects.toMatchObject({ code: "REFERENCE_REQUIRED" });
+    await expect(L.recordEthics(a, "SELF_ASSESSED_NO_COMMITTEE", "minimal")).rejects.toMatchObject({ code: "REFERENCE_REQUIRED" });
     await L.recordEthics(a, "APPROVED", "Test IRB ref 2026/001");
     await expect(L.transition(a, "LIVE_COLLECTION", "try")).rejects.toThrow(/preregistration/);
     await L.setPreregistration(a, "https://osf.io/abcde/");

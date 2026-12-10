@@ -24,6 +24,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
   const canStart = status.open || Boolean(preview);
   const qs = new URLSearchParams(Object.entries({ src: sp.src, c: sp.c, preview }).filter(([, v]) => v) as [string, string][]).toString();
   const ethicsApproved = status.ethicsStatus === "APPROVED" || status.ethicsStatus === "EXEMPT_DETERMINED";
+  const selfAssessed = status.ethicsStatus === "SELF_ASSESSED_NO_COMMITTEE";
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[1080px] flex-col px-5 sm:px-8">
@@ -56,7 +57,7 @@ export default async function Landing({ searchParams }: { searchParams: Promise<
             <p className="font-semibold text-ink">Researchers</p>
             <p className="mt-1">{STUDY_INFO.researchers.map((r) => r.name).join(" and ")} · {STUDY_INFO.institution}</p>
             <p className="mt-1">Questions: <a className="underline underline-offset-4" href={`mailto:${STUDY_INFO.contactEmail}`}>{STUDY_INFO.contactEmail}</a></p>
-            <p className="mt-2 text-ink-3">{ethicsApproved ? `Ethics review: ${status.ethicsReference}` : STUDY_INFO.ethicsLine}</p>
+            <p className="mt-2 text-ink-3">{ethicsApproved ? `Ethics review: ${status.ethicsReference}` : selfAssessed ? STUDY_INFO.selfAssessedLine : STUDY_INFO.ethicsLine}</p>
           </div>
         </section>
       </main>

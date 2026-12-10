@@ -58,6 +58,8 @@ describe("lifecycle gates", () => {
     expect(transitionBlockers("APPROVAL_PENDING", "LIVE_COLLECTION", { ...ok, ethicsStatus: "SUBMITTED" }).length).toBe(1);
     expect(transitionBlockers("APPROVAL_PENDING", "PILOT", { ...ok, configApproved: false }).length).toBe(1);
     expect(transitionBlockers("APPROVAL_PENDING", "LIVE_COLLECTION", { ...ok, preregistrationUrl: null }).length).toBe(1);
+    expect(transitionBlockers("APPROVAL_PENDING", "PILOT", { ...ok, ethicsStatus: "SELF_ASSESSED_NO_COMMITTEE" })).toEqual([]);
+    expect(transitionBlockers("APPROVAL_PENDING", "PILOT", { ...ok, ethicsStatus: "NOT_SUBMITTED" }).length).toBe(1);
   });
   it("forbids skipping or reversing collection states", () => {
     expect(transitionBlockers("APPROVAL_PENDING", "ANALYSIS_UNLOCKED", ok).length).toBeGreaterThan(0);

@@ -1,11 +1,11 @@
 /**
  * Participant information sheet and consent statements, version consent-v1-draft.
- * DRAFT: must be reviewed by both researchers and the ethics reviewer before any recruitment.
+ * Must be reviewed and approved by both researchers (configuration approval) before any recruitment.
  * Any wording change requires a new CONSENT_VERSION (lib/server/participant.ts).
  */
 import { STUDY_INFO } from "./study-info";
 
-export const CONSENT_VERSION = "consent-v3-draft";
+export const CONSENT_VERSION = "consent-v4";
 
 export const INFO_SECTIONS: { title: string; body: string[] }[] = [
   { title: "What is this study about?", body: [
@@ -39,6 +39,7 @@ export const INFO_SECTIONS: { title: string; body: string[] }[] = [
   ] },
   { title: "Who is running the study?", body: [
     `${STUDY_INFO.researchers.map((r) => r.name).join(" and ")}. ${STUDY_INFO.institution}.`,
+    "Because there is no university involved, this study has not been reviewed by an ethics committee. We have assessed it ourselves as minimal risk: it is anonymous, asks nothing sensitive, uses a fictional shop with no real purchases, and you can stop or withdraw at any time.",
     `Contact: ${STUDY_INFO.contactEmail}.`,
   ] },
 ];

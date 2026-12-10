@@ -44,7 +44,7 @@ export default async function Protocol() {
 
         <Panel title="Ethics and preregistration" note="Record only decisions you actually hold in writing. The platform cannot verify them; your attestation is logged with your account.">
           <p className="text-sm">Ethics: <Badge tone={exp.ethicsStatus === "APPROVED" || exp.ethicsStatus === "EXEMPT_DETERMINED" ? "ok" : "warn"}>{exp.ethicsStatus}</Badge> {exp.ethicsReference && <span className="text-ink-3">· {exp.ethicsReference}</span>}</p>
-          <div className="mt-3"><ActionForm path="/api/lab/ethics" submit="Record ethics status" extra={{ attest: true }} confirm="I confirm this reflects a written decision I hold."
+          <div className="mt-3"><ActionForm path="/api/lab/ethics" submit="Record ethics status" extra={{ attest: true }} confirm="I confirm this reflects a written decision I hold, or, for SELF_ASSESSED_NO_COMMITTEE, a documented self-assessment that we stand behind."
             fields={[{ name: "status", label: "Status", type: "select", options: [...ETHICS_STATUSES], defaultValue: exp.ethicsStatus }, { name: "reference", label: "Reviewing body and reference / letter ID", type: "text", defaultValue: exp.ethicsReference ?? "" }]} /></div>
           <p className="mt-6 text-sm">Preregistration: {exp.preregistrationUrl ? <a className="underline underline-offset-4" href={exp.preregistrationUrl}>{exp.preregistrationUrl}</a> : <Badge tone="warn">not recorded</Badge>}</p>
           <div className="mt-3"><ActionForm path="/api/lab/prereg" submit="Record preregistration" fields={[{ name: "url", label: "OSF or AsPredicted URL", type: "url", placeholder: "https://osf.io/…" }]} /></div>

@@ -40,12 +40,16 @@ export async function approveConfig(r: Researcher, statement: string) {
   await audit(r.id, "CONFIG_APPROVED", exp.activeConfigVersionId, { statement });
 }
 
-export const ETHICS_STATUSES = ["NOT_SUBMITTED", "SUBMITTED", "APPROVED", "EXEMPT_DETERMINED", "REJECTED"] as const;
+export const ETHICS_STATUSES = ["NOT_SUBMITTED", "SUBMITTED", "APPROVED", "EXEMPT_DETERMINED", "SELF_ASSESSED_NO_COMMITTEE", "REJECTED"] as const;
 
 export async function recordEthics(r: Researcher, status: (typeof ETHICS_STATUSES)[number], reference: string) {
   const exp = await getExperiment();
   if ((status === "APPROVED" || status === "EXEMPT_DETERMINED") && reference.trim().length < 4) {
     throw new StudyError(422, "REFERENCE_REQUIRED", "Record the approving body and reference/letter identifier.");
+  }
+  // Independent researchers with no institution: an honest, documented self-assessment. Never shown as "approval".
+  if (status === "SELF_ASSESSED_NO_COMMITTEE" && reference.trim().length < 20) {
+    throw new StudyError(422, "REFERENCE_REQUIRED", "Summarise the self-assessment and where it is documented (e.g. docs/ETHICS_SELF_ASSESSMENT.md, date).");
   }
   await db().update(schema.experiments).set({ ethicsStatus: status, ethicsReference: reference.trim().slice(0, 300), ethicsRecordedAt: new Date(), ethicsRecordedBy: r.id, updatedAt: new Date() }).where(eq(schema.experiments.id, exp.id));
   await audit(r.id, "ETHICS_STATUS_RECORDED", exp.id, { status, reference });
