@@ -5,19 +5,22 @@
  * pre-recorded answers. The only non-live path is FIXTURE mode, which is refused for MAIN and PILOT
  * cohorts and is used only for labelled synthetic/automated tests (see `assertModeAllowed`).
  */
-import { getVercelOidcToken } from "@vercel/oidc";
 import { productsForTask, publicProduct, TASKS, type TaskId } from "@/lib/catalogue";
 import { INTERACTION_LIMITS, type AssistantReply, type AssistantRequest } from "./types";
 
 export const LLM_CONFIG = {
   id: "llm-v1",
-  provider: "vercel-ai-gateway",
-  endpoint: "https://ai-gateway.vercel.sh/v1/chat/completions",
-  model: "nvidia/nemotron-3.5-lightning-free",
+  provider: "groq",
+  endpoint: "https://api.groq.com/openai/v1/chat/completions",
+  model: "openai/gpt-oss-120b",
   promptVersion: "prompt-2026.12.1",
-  settings: { temperature: 0.4, max_tokens: 600, reasoning: { effort: "none" } },
+  // gpt-oss is a reasoning model: low effort keeps latency and token use down; reasoning text is not returned.
+  settings: { temperature: 0.4, max_completion_tokens: 1200, reasoning_effort: "low", include_reasoning: false },
   timeoutMs: 20000,
   maxRetries: 1,
+  // Groq free tier: 8,000 tokens/minute; a call is ~2k tokens, so short bursts hit 429. Wait (bounded) and retry.
+  rateLimitRetries: 3,
+  rateLimitMaxWaitMs: 8000,
 } as const;
 
 export class LlmError extends Error {
@@ -58,8 +61,8 @@ const RESPONSE_SCHEMA = {
       additionalProperties: false,
       required: ["reply", "product_ids"],
       properties: {
-        reply: { type: "string", maxLength: 1200 },
-        product_ids: { type: "array", maxItems: 3, items: { type: "string" } },
+        reply: { type: "string" },
+        product_ids: { type: "array", items: { type: "string" } },
       },
     },
   },
@@ -74,12 +77,9 @@ export function assertModeAllowed(mode: LlmMode, cohort: string) {
 }
 
 async function authToken(): Promise<string> {
-  if (process.env.AI_GATEWAY_API_KEY) return process.env.AI_GATEWAY_API_KEY;
-  try {
-    return await getVercelOidcToken();
-  } catch {
-    throw new LlmError("AUTH", "No AI Gateway credential (OIDC token unavailable and AI_GATEWAY_API_KEY unset)");
-  }
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new LlmError("AUTH", "GROQ_API_KEY is not set");
+  return key;
 }
 
 /** Parse + ground the model output. Unknown product ids are dropped and counted. */
@@ -126,10 +126,10 @@ export async function respondLlm(req: AssistantRequest, mode: LlmMode, fetchImpl
     ],
     ...LLM_CONFIG.settings,
     response_format: RESPONSE_SCHEMA,
-    providerOptions: { gateway: { only: ["nvidia"] } }, // never silently fail over to another provider/model
   };
   const token = await authToken();
   let lastErr: LlmError | null = null;
+  let rateLimitHits = 0;
   for (let attempt = 0; attempt <= LLM_CONFIG.maxRetries; attempt++) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), LLM_CONFIG.timeoutMs);
@@ -140,22 +140,33 @@ export async function respondLlm(req: AssistantRequest, mode: LlmMode, fetchImpl
         body: JSON.stringify(body),
         signal: ctrl.signal,
       });
-      if (res.status === 429) throw new LlmError("RATE_LIMITED", "Provider rate limit");
+      if (res.status === 429) {
+        const after = Number(res.headers.get("retry-after"));
+        const waitMs = Math.min(Number.isFinite(after) && after > 0 ? after * 1000 : 2000, LLM_CONFIG.rateLimitMaxWaitMs);
+        if (rateLimitHits < LLM_CONFIG.rateLimitRetries) {
+          rateLimitHits++;
+          clearTimeout(timer);
+          await new Promise((r) => setTimeout(r, waitMs));
+          attempt--; // a rate-limit wait does not consume an error retry
+          continue;
+        }
+        throw new LlmError("RATE_LIMITED", "Provider rate limit");
+      }
       if (!res.ok && res.status !== 429) {
-        // Gateway error bodies carry no prompt content; keep a short excerpt for diagnosis.
+        // Provider error bodies carry no prompt content; keep a short excerpt for diagnosis.
         const detail = (await res.text().catch(() => "")).replace(/\s+/g, " ").slice(0, 300);
-        console.error(`[llm] gateway ${res.status}: ${detail}`);
-        if (res.status === 401 || res.status === 403) throw new LlmError("AUTH", `Gateway refused credentials (${res.status}): ${detail}`);
+        console.error(`[llm] provider ${res.status}: ${detail}`);
+        if (res.status === 401 || res.status === 403) throw new LlmError("AUTH", `Provider refused credentials (${res.status}): ${detail}`);
         if (res.status === 402) throw new LlmError("QUOTA", `Free credit exhausted: ${detail}`);
-        throw new LlmError("UPSTREAM", `Gateway HTTP ${res.status}: ${detail}`);
+        throw new LlmError("UPSTREAM", `Provider HTTP ${res.status}: ${detail}`);
       }
       const json = (await res.json()) as {
         model?: string;
         choices?: { message?: { content?: string } }[];
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
-      if (json.model && !json.model.includes("nemotron-3.5-lightning")) {
-        throw new LlmError("CONFIG", `Gateway served an unexpected model: ${json.model}`);
+      if (json.model && json.model !== LLM_CONFIG.model) {
+        throw new LlmError("CONFIG", `Provider served an unexpected model: ${json.model}`);
       }
       const content = json.choices?.[0]?.message?.content ?? "";
       const parsed = parseModelOutput(content, req.taskId);
@@ -168,7 +179,7 @@ export async function respondLlm(req: AssistantRequest, mode: LlmMode, fetchImpl
           promptVersion: LLM_CONFIG.promptVersion,
           inputTokens: json.usage?.prompt_tokens,
           outputTokens: json.usage?.completion_tokens,
-          retries: attempt,
+          retries: attempt + rateLimitHits,
           groundingDropped: parsed.dropped,
           settings: LLM_CONFIG.settings as unknown as Record<string, unknown>,
         },

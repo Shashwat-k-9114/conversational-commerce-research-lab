@@ -41,18 +41,23 @@ describe("LLM grounding and controls", () => {
     expect(p).toMatch(/untrusted input/);
   });
   it("live path sends a fixed model, frozen settings and classifies errors (mocked fetch)", async () => {
-    process.env.AI_GATEWAY_API_KEY = "test-key";
+    process.env.GROQ_API_KEY = "test-key";
     let sent: Record<string, unknown> = {};
-    const ok = (async (_u: string, init: RequestInit) => { sent = JSON.parse(String(init.body)); return new Response(JSON.stringify({ model: "nvidia/nemotron-3.5-lightning-free", choices: [{ message: { content: JSON.stringify({ reply: "Nimbra Quiet 40 suits commuting.", product_ids: ["H04"] }) } }], usage: { prompt_tokens: 900, completion_tokens: 40 } }), { status: 200 }); }) as unknown as typeof fetch;
+    const ok = (async (_u: string, init: RequestInit) => { sent = JSON.parse(String(init.body)); return new Response(JSON.stringify({ model: "openai/gpt-oss-120b", choices: [{ message: { content: JSON.stringify({ reply: "Nimbra Quiet 40 suits commuting.", product_ids: ["H04"] }) } }], usage: { prompt_tokens: 900, completion_tokens: 40 } }), { status: 200 }); }) as unknown as typeof fetch;
     const r = await respondLlm({ taskId: "T1_HEADPHONES", history: [], message: "commute" }, "LIVE", ok);
-    expect(sent.model).toBe("nvidia/nemotron-3.5-lightning-free");
+    expect(sent.model).toBe("openai/gpt-oss-120b");
     expect(sent.temperature).toBe(0.4);
     expect(r.productIds).toEqual(["H04"]);
     expect(r.meta?.inputTokens).toBe(900);
-    const limited = (async () => new Response("{}", { status: 429 })) as unknown as typeof fetch;
+    const limited = (async () => new Response("{}", { status: 429, headers: { "retry-after": "0.01" } })) as unknown as typeof fetch;
     await expect(respondLlm({ taskId: "T1_HEADPHONES", history: [], message: "x" }, "LIVE", limited)).rejects.toMatchObject({ errorClass: "RATE_LIMITED" });
+    let calls = 0;
+    const recovers = (async (u: string, init: RequestInit) => (++calls <= 2 ? new Response("{}", { status: 429, headers: { "retry-after": "0.01" } }) : ok(u, init))) as unknown as typeof fetch;
+    const rec = await respondLlm({ taskId: "T1_HEADPHONES", history: [], message: "commute" }, "LIVE", recovers);
+    expect(rec.productIds).toEqual(["H04"]);
+    expect(calls).toBe(3);
     const swapped = (async () => new Response(JSON.stringify({ model: "other/model", choices: [{ message: { content: "{}" } }] }), { status: 200 })) as unknown as typeof fetch;
     await expect(respondLlm({ taskId: "T1_HEADPHONES", history: [], message: "x" }, "LIVE", swapped)).rejects.toMatchObject({ errorClass: "CONFIG" });
-    delete process.env.AI_GATEWAY_API_KEY;
+    delete process.env.GROQ_API_KEY;
   });
 });

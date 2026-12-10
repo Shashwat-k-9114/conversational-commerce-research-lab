@@ -21,7 +21,6 @@
     "simulate": "node --experimental-strip-types scripts/simulate.ts"
   },
   "dependencies": {
-    "@vercel/oidc": "^5.0.2",
     "drizzle-orm": "^0.45.4",
     "fflate": "^0.8.4",
     "next": "^16.5.1",

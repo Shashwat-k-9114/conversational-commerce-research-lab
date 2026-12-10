@@ -5,7 +5,7 @@
  */
 import { STUDY_INFO } from "./study-info";
 
-export const CONSENT_VERSION = "consent-v1-draft";
+export const CONSENT_VERSION = "consent-v2-draft";
 
 export const INFO_SECTIONS: { title: string; body: string[] }[] = [
   { title: "What is this study about?", body: [
@@ -19,7 +19,7 @@ export const INFO_SECTIONS: { title: string; body: string[] }[] = [
   ] },
   { title: "The shopping assistants", body: [
     "Both assistants are computer programs, not people. At least one of them uses artificial intelligence (a large language model) to write its replies.",
-    "What you type to the assistant that uses AI is sent to an external AI service to generate a reply: the Vercel AI Gateway (Vercel Inc., USA), which forwards it to a model provided by NVIDIA (USA). NVIDIA may keep these messages and use them to improve its models. For this reason, please do not type your name, contact details, address or any other personal or sensitive information. We also automatically remove things that look like email addresses, phone numbers and similar details before any message is sent or stored.",
+    "What you type to the assistant that uses AI is sent to an external AI service to generate a reply: GroqCloud (Groq, Inc., USA), which runs the open-source model gpt-oss-120b. Groq states that it does not use these messages to train AI models; it may keep them for up to 30 days to fix technical problems or investigate misuse, and then deletes them. Even so, please do not type your name, contact details, address or any other personal or sensitive information. We also automatically remove things that look like email addresses, phone numbers and similar details before any message is sent or stored.",
     "Assistants can make mistakes. Nothing they say is real product advice.",
   ] },
   { title: "What information is recorded?", body: [
