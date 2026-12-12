@@ -100,3 +100,28 @@ export function ExportButton({ kind, cohort, disabled, reason }: { kind: "OPERAT
     </span>
   );
 }
+
+/** Simplified downloads: a one-row-per-participant CSV and the full ZIP (real participants only). */
+export function DownloadButtons({ only }: { only?: "csv" | "zip" }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const go = async (fmt: "csv" | "zip") => {
+    setBusy(fmt); setErr(null);
+    try {
+      const r = await fetch(`/api/lab/export?kind=FULL&cohort=MAIN${fmt === "csv" ? "&format=csv" : ""}`, { method: "POST", credentials: "same-origin" });
+      if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d?.error?.message ?? "Download failed"); }
+      const blob = await r.blob();
+      const name = /filename="([^"]+)"/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? `responses.${fmt}`;
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
+  };
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <span className="flex flex-wrap gap-2">
+        {only !== "zip" && <button className="btn btn-primary" disabled={!!busy} onClick={() => go("csv")}>{busy === "csv" ? "Preparing…" : "Download spreadsheet (CSV)"}</button>}
+        {only !== "csv" && <button className="btn btn-secondary" disabled={!!busy} onClick={() => go("zip")}>{busy === "zip" ? "Preparing…" : "Download everything (ZIP)"}</button>}
+      </span>
+      {err && <span className="text-xs text-danger">{err}</span>}
+    </span>
+  );
+}

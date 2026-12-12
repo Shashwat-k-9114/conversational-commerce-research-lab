@@ -63,21 +63,19 @@ describe("governance, lifecycle, blinding and exports", () => {
     }
   });
 
-  it("main-study capacity: stops at the target and the hard cap", async () => {
-    await openMain();
+  it("no participant cap: enrolment continues past the old target", async () => {
     await db().execute(sql`update experiments set main_target = 1, main_hard_cap = 1`);
     await P.startParticipant({ eligibility: eligible, device, source: "direct", campaign: null });
     await db().execute(sql`update participants set status = 'COMPLETED' where cohort = 'MAIN'`);
-    await expect(P.startParticipant({ eligibility: eligible, device, source: "direct", campaign: null })).rejects.toMatchObject({ code: "TARGET_REACHED" });
+    const { participant } = await P.startParticipant({ eligibility: eligible, device, source: "direct", campaign: null });
+    expect(participant.cohort).toBe("MAIN");
   });
 
-  it("blinding: comparative behaviour hidden and outcome exports refused until freeze", async () => {
+  it("full export is available at any time; test cohorts never leak into MAIN exports", async () => {
     const [a] = await researchers();
     for (let i = 0; i < 4; i++) await completeJourney("SYNTHETIC");
-    expect((await L.behaviour()).blinded).toBe(true);
-    // Pilot cohort export is the only FULL export allowed before freeze; MAIN FULL is refused.
-    await db().execute(sql`update experiments set lifecycle_state = 'LIVE_COLLECTION'`);
-    await expect(buildExport(a, "FULL", "MAIN")).rejects.toMatchObject({ code: "BLINDED" });
+    const full = await buildExport(a, "FULL", "MAIN");
+    expect(full.files["analysis_ready_wide.csv"]!.trim().split("\n").length).toBe(1); // header only: synthetic rows excluded
     const op = await buildExport(a, "OPERATIONAL", "MAIN");
     const files = Object.keys(unzipSync(op.zip)).map((f) => f.split("/").pop());
     expect(files).toContain("participants.csv");

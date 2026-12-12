@@ -66,15 +66,11 @@ describe("lifecycle gates", () => {
     expect(transitionBlockers("DATASET_FROZEN", "LIVE_COLLECTION", ok).length).toBeGreaterThan(0);
     expect(transitionBlockers("COLLECTION_CLOSED", "DATASET_FROZEN", { ...ok, qualityReviewComplete: false }).length).toBe(1);
   });
-  it("enrolment and blinding follow the state", () => {
-    expect(publicEnrolmentCohort("APPROVAL_PENDING", false)).toBeNull();
-    expect(publicEnrolmentCohort("LIVE_COLLECTION", false)).toBe("MAIN");
+  it("simplified mode: always open unless paused; results visible and exportable in any state", () => {
+    for (const s of ["APPROVAL_PENDING", "PILOT", "LIVE_COLLECTION"] as const) expect(publicEnrolmentCohort(s, false)).toBe("MAIN");
     expect(publicEnrolmentCohort("LIVE_COLLECTION", true)).toBeNull();
-    expect(publicEnrolmentCohort("PILOT", false)).toBe("PILOT");
-    expect(outcomesUnblinded("DATASET_FROZEN")).toBe(false);
-    expect(outcomesUnblinded("ANALYSIS_UNLOCKED")).toBe(true);
-    expect(outcomeExportAllowed("LIVE_COLLECTION")).toBe(false);
-    expect(outcomeExportAllowed("DATASET_FROZEN")).toBe(true);
+    expect(outcomesUnblinded("APPROVAL_PENDING")).toBe(true);
+    expect(outcomeExportAllowed("APPROVAL_PENDING")).toBe(true);
   });
 });
 

@@ -153,7 +153,7 @@ export async function buildExport(r: Researcher, kind: "OPERATIONAL" | "FULL", c
   await db().insert(schema.exportManifests).values({ researcherId: r.id, kind, lifecycleState: exp.lifecycleState, files: manifest });
   await audit(r.id, "EXPORT", `${kind}:${cohort}`, { files: manifest.length });
   const zip = zipSync(Object.fromEntries(Object.entries(files).map(([k, v]) => [`cclab-${cohort.toLowerCase()}-${kind.toLowerCase()}/${k}`, strToU8(v)])), { level: 6 });
-  return { zip, name: `cclab-${cohort.toLowerCase()}-${kind.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.zip` };
+  return { zip, files, name: `cclab-${cohort.toLowerCase()}-${kind.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.zip` };
 }
 
 function codebook() {

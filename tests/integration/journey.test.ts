@@ -10,8 +10,12 @@ import { resetDb, device, eligible, baseline, ACKS, load, newParticipant, answer
 describe("participant journey (service layer, isolated DB)", () => {
   beforeEach(resetDb);
 
-  it("public enrolment is refused while APPROVAL_PENDING", async () => {
+  it("public enrolment is open (MAIN) without any approval step, and closed while paused", async () => {
+    const { participant } = await P.startParticipant({ eligibility: eligible, device, source: "direct", campaign: null });
+    expect(participant.cohort).toBe("MAIN");
+    await db().execute(sql`update experiments set enrolment_paused = true`);
     await expect(P.startParticipant({ eligibility: eligible, device, source: "direct", campaign: null })).rejects.toMatchObject({ code: "ENROLMENT_CLOSED" });
+    await db().execute(sql`update experiments set enrolment_paused = false`);
   });
 
   it("ineligible answers end participation without collecting more data", async () => {

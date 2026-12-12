@@ -147,20 +147,20 @@ test.describe("participant journey", () => {
 });
 
 test.describe("recruitment gate and public pages", () => {
-  test("study is closed to the public in APPROVAL_PENDING", async ({ page, request }) => {
+  test("the study is open to the public and says it is independent research", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("button", { name: "Start the study" }).first()).toBeDisabled();
+    await expect(page.getByRole("link", { name: "Start the study" }).first()).toBeVisible();
+    await expect(page.getByText(/not been reviewed by an ethics committee/).first()).toBeVisible();
     await axe(page, "landing");
     await noHorizontalOverflow(page);
-    await shot(page, `${proj()}-landing-closed`);
-    const r = await request.post("/api/p/start", { headers: { Origin: "http://localhost:3200" }, data: { eligibility: { isAdult: true, understandsEnglish: true, shoppedOnlineLast12m: true, previouslyParticipated: false }, client: {} } });
-    expect(r.status()).toBe(403);
-    expect((await r.json()).error.code).toBe("ENROLMENT_CLOSED");
+    await shot(page, `${proj()}-landing-open`);
   });
 
-  test("forged preview tokens and cross-origin posts are refused", async ({ request }) => {
+  test("forged preview tokens grant no test status, and cross-origin posts are refused", async ({ request }) => {
     const body = { eligibility: { isAdult: true, understandsEnglish: true, shoppedOnlineLast12m: true, previouslyParticipated: false }, client: {}, preview: "9999999999999.abc.forgedsignature" };
-    expect((await request.post("/api/p/start", { headers: { Origin: "http://localhost:3200" }, data: body })).status()).toBe(403);
+    const r = await request.post("/api/p/start", { headers: { Origin: "http://localhost:3200" }, data: body });
+    expect(r.status()).toBe(200);
+    expect(JSON.stringify(await r.json())).not.toContain("INTERNAL_TEST"); // treated as an ordinary participant
     expect((await request.post("/api/p/start", { headers: { Origin: "https://evil.example" }, data: body })).status()).toBe(403);
   });
 

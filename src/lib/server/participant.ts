@@ -88,12 +88,6 @@ export async function startParticipant(input: StartInput): Promise<{ token: stri
   const eligible = e.isAdult && e.understandsEnglish && e.shoppedOnlineLast12m && !e.previouslyParticipated;
   const token = randomToken();
   const participant = await db().transaction(async (tx) => {
-    if (cohort === "MAIN") {
-      const load = await mainLoad(tx);
-      if (load.completed >= exp.mainTarget || load.completed + load.active >= exp.mainHardCap) {
-        throw new StudyError(403, "TARGET_REACHED", "The study has reached its participant target. Thank you for your interest.");
-      }
-    }
     const [p] = await tx.insert(schema.participants).values({
       experimentId: exp.id, cohort: cohort!, configVersionId: exp.activeConfigVersionId!, sessionTokenHash: tokenHash(token),
       source: input.source, campaign: input.campaign, ...input.device,

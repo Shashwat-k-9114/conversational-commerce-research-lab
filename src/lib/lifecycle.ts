@@ -37,19 +37,19 @@ export function transitionBlockers(from: LifecycleState, to: LifecycleState, ctx
 }
 
 /** Which cohort (if any) the public study link enrols in this state. */
-export function publicEnrolmentCohort(state: LifecycleState, paused: boolean): "MAIN" | "PILOT" | null {
-  if (paused) return null;
-  if (state === "LIVE_COLLECTION") return "MAIN";
-  if (state === "PILOT") return "PILOT";
-  return null;
+// Simplified mode (researchers' decision, 2026-12-12): the study is always open to participants unless
+// enrolment is paused, and results are visible and exportable at any time. Lifecycle states are kept only
+// as labels; they no longer gate anything.
+export function publicEnrolmentCohort(_state: LifecycleState, paused: boolean): "MAIN" | "PILOT" | null {
+  return paused ? null : "MAIN";
 }
 
 /** Comparative (condition-level) outcomes may be shown only after unlocking. */
-export function outcomesUnblinded(state: LifecycleState): boolean {
-  return state === "ANALYSIS_UNLOCKED";
+export function outcomesUnblinded(_state: LifecycleState): boolean {
+  return true;
 }
 
 /** Row-level outcome exports allowed once the dataset is frozen (analysis needs the files). */
-export function outcomeExportAllowed(state: LifecycleState): boolean {
-  return state === "DATASET_FROZEN" || state === "ANALYSIS_UNLOCKED";
+export function outcomeExportAllowed(_state: LifecycleState): boolean {
+  return true;
 }

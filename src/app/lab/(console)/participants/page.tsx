@@ -18,7 +18,7 @@ export default async function Participants({ searchParams }: { searchParams: Pro
     order by p.created_at desc limit 200`);
   return (
     <>
-      <PageTitle title="Participant explorer" sub="Pseudonymous records. Outcome values stay hidden until analysis is unlocked." />
+      <PageTitle title="Participant explorer" sub="Everyone who started, including people who stopped early. Click an ID to see their answers and chat." />
       <form className="mb-4 flex flex-wrap gap-2" role="search">
         <input name="q" defaultValue={q} placeholder="ID prefix" className="field w-48" aria-label="Participant ID prefix" />
         <select name="cohort" defaultValue={cohort} className="field w-auto" aria-label="Cohort">{["MAIN", "PILOT", "INTERNAL_TEST", "SYNTHETIC"].map((c) => <option key={c}>{c}</option>)}</select>

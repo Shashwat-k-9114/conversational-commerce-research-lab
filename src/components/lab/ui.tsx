@@ -13,7 +13,7 @@ export function Panel({ title, children, note, className = "" }: { title?: strin
   return (
     <section className={`card min-w-0 p-4 sm:p-5 ${className}`}>
       {title && <h2 className="mb-3 text-[15px] font-semibold">{title}</h2>}
-      <div className="min-w-0 overflow-x-auto">{children}</div>
+      <div className="min-w-0 overflow-x-auto" tabIndex={0} role="region" aria-label={title ?? "Panel content"}>{children}</div>
       {note && <p className="mt-3 text-xs text-ink-3">{note}</p>}
     </section>
   );
