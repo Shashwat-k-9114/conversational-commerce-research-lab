@@ -22,3 +22,4 @@ sim-export/
 sim-results/
 sim-validation.json
 screenshots/
+prod-smoke/

@@ -29,7 +29,7 @@ export function StudyApp({ source, campaign, preview }: { source?: string; campa
       const s = await api<State>("/api/p/state", undefined, { retries: 2 });
       setState(s);
       setError(null);
-      track("page_view", { stage: s.stage });
+      if (s.stage !== "NEW") track("page_view", { stage: s.stage }); // no session yet: nothing to record
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setState({ stage: "NEW" });
       else setError(e instanceof Error ? e.message : "Something went wrong.");
